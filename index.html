@@ -1,694 +1,1251 @@
 <!DOCTYPE html>
+<!-- 托辊数据监测 · 单文件合并版（由 src/devices-data.js + src/app.js 内联生成），可直接双击打开 -->
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>托辊数据监测</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: "Microsoft YaHei", sans-serif;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>托辊数据监测</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{min-height:100%}
+body{
+  background:#eef2f7;color:#1f2937;min-width:1040px;padding-bottom:90px;
+  font:14px/1.5 "Microsoft YaHei","PingFang SC","Helvetica Neue",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1560px;margin:0 auto;padding:0 18px}
+.spacer{flex:1}
+button{font:inherit;cursor:pointer}
+input{font:inherit;outline:none}
 
-        body {
-            background: #f5f7fa;
-            padding: 20px;
-        }
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;height:62px;background:rgba(255,255,255,.93);
+  backdrop-filter:blur(10px);border-bottom:1px solid #e4eaf2;
+}
+.topbar .wrap{height:62px;display:flex;align-items:center;gap:16px}
+.brand{font-size:19px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
+.brand .tag{font-size:12px;color:#6b7280;font-weight:400;margin-left:9px}
+.scan{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#6b7280;white-space:nowrap}
+.scan .bar{width:120px;height:6px;background:#e5eaf1;border-radius:3px;overflow:hidden}
+.scan .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#22c55e);border-radius:3px;transition:width .35s}
+.btn{
+  height:36px;padding:0 14px;border:1px solid #dfe6ef;background:#fff;border-radius:9px;
+  font-size:13.5px;color:#374151;display:inline-flex;align-items:center;gap:6px;
+  transition:.14s;white-space:nowrap;
+}
+.btn:hover{border-color:#c3d3e6;background:#f7fafd}
+.btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.btn.primary:hover{background:#1d4ed8}
+.btn.danger{color:#b91c1c;border-color:#f3c9c9}
+.btn.danger:hover{background:#fef2f2}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px;border-radius:8px}
 
-        .container {
-            max-width: 1600px;
-            margin: 0 auto;
-        }
+/* ---------- 卡片 / 统计 ---------- */
+.card{background:#fff;border:1px solid #e7edf4;border-radius:14px;box-shadow:0 1px 2px rgba(16,40,80,.04);margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+.stat{
+  background:#fff;border:1px solid #e7edf4;border-radius:13px;padding:12px 16px;
+  cursor:pointer;transition:.15s;position:relative;user-select:none;
+}
+.stat:hover{border-color:#c8d8ea;transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,99,235,.08)}
+.stat.on{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.13)}
+.stat .k{font-size:12.5px;color:#6b7280}
+.stat .v{font-size:26px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat .v.g{color:#16a34a}.stat .v.r{color:#e11d48}.stat .v.o{color:#d97706}.stat .v.b{color:#2563eb}.stat .v.gray{color:#64748b}
+.stat .k .mini{font-size:11px;color:#a3aebd;margin-left:4px}
 
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        }
+/* ---------- 提示条 ---------- */
+.notice{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:11px;font-size:13.5px;margin-top:12px}
+.notice.warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}
+.notice.err{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.notice .msg{font-size:12.5px;opacity:.85;max-width:640px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notice .btn{margin-left:auto;height:30px;font-size:12.5px}
+.notice[hidden]{display:none}
 
-        .title {
-            font-size: 22px;
-            font-weight: bold;
-            text-align: center;
-            margin-bottom: 16px;
-        }
+/* ---------- 阈值 ---------- */
+.th-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px}
+.th-title{font-weight:700;font-size:14.5px;white-space:nowrap}
+.th-vals{font-size:13px;color:#6b7280;display:flex;gap:18px;flex-wrap:wrap}
+.th-vals b{color:#111827;font-variant-numeric:tabular-nums}
+.th-vals li{list-style:none;display:flex;gap:6px;align-items:baseline}
+.th-form{margin:0 18px 16px;padding-top:14px;border-top:1px dashed #e3eaf3;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:10px;align-items:end}
+.th-form[hidden]{display:none}
+.th-field label{display:block;font-size:12px;color:#6b7280;margin-bottom:4px}
+.th-field input{width:100%;height:36px;border:1px solid #dfe6ef;border-radius:9px;padding:0 10px;font-size:14px}
+.th-field input:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.th-err{grid-column:1/-1;color:#b91c1c;font-size:12.5px;min-height:17px}
 
-        .stat-card{
-            display:flex;
-            gap:16px;
-            margin-bottom:20px;
-        }
-        .stat-item{
-            flex:1;
-            background:#fff;
-            border-radius:12px;
-            text-align:center;
-            padding:16px 8px;
-        }
-        .stat-label{
-            font-size:14px;
-            color:#666;
-            margin-bottom:4px;
-        }
-        .stat-val{
-            font-size:22px;
-            font-weight:bold;
-        }
-        .online-text{color:#2ecc71;}
-        .offline-text{color:#888;}
-        .warn-text{color:#e74c3c;}
+/* ---------- 文件夹 ---------- */
+.fsec{display:flex;align-items:baseline;gap:8px;padding:14px 18px 10px;font-size:13px;color:#374151;font-weight:700}
+.fsec .fsec-n{font-weight:400;color:#94a3b8;font-size:12px}
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px;padding:0 18px 16px}
+.fcard{
+  display:flex;gap:12px;align-items:center;padding:13px 14px;border:1px solid #e7edf4;border-radius:13px;background:#fff;
+  cursor:pointer;transition:.15s;position:relative;min-height:68px;
+}
+.fcard:hover{border-color:#a9c6ea;box-shadow:0 5px 16px rgba(37,99,235,.11)}
+.fcard .ico{width:40px;height:40px;flex:0 0 40px;border-radius:11px;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-size:20px}
+.fcard .fmain{min-width:0;flex:1}
+.fcard .nm{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcard .mt{font-size:12px;color:#6b7280;margin-top:2px;font-variant-numeric:tabular-nums}
+.fcard .mt em{font-style:normal;color:#e11d48;font-weight:600}
+.fcard .acts{display:flex;gap:2px;opacity:0;transition:.15s}
+.fcard:hover .acts{opacity:1}
+.fcard.add{border-style:dashed;color:#6b7280;justify-content:center;font-size:13.5px;background:#fbfdff}
+.fcard.add:hover{color:#2563eb;border-color:#93b4de}
+.fempty{padding:2px 18px 18px;color:#94a3b8;font-size:12.5px}
+.iconbtn{width:28px;height:28px;border:none;background:transparent;border-radius:7px;font-size:14px;color:#6b7280;display:inline-flex;align-items:center;justify-content:center}
+.iconbtn svg{display:block}
+.iconbtn:hover{background:#eef3f9;color:#1f2937}
 
-        /*搜索框样式*/
-        .search-wrap{
-            position:relative;
-            background:#fff;
-            border-radius:12px;
-            padding:0 16px;
-            margin-bottom:20px;
-        }
-        .search-input{
-            width:100%;
-            height:48px;
-            border:none;
-            outline:none;
-            font-size:16px;
-        }
-        .search-clear{
-            position:absolute;
-            right:16px;
-            top:50%;
-            transform:translateY(-50%);
-            font-size:24px;
-            color:#999;
-            cursor:pointer;
-        }
-        .empty-tip{
-            text-align:center;
-            padding:40px 0;
-            color:#999;
-        }
+/* 文件夹视图头部 */
+.vhead{display:flex;align-items:center;gap:12px;padding:14px 18px}
+.vhead .vico{font-size:20px}
+.vhead .vname{font-size:16px;font-weight:700}
+.vhead .vmeta{font-size:12.5px;color:#6b7280;margin-left:2px;font-variant-numeric:tabular-nums}
 
-        .threshold-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-        }
+/* ---------- 搜索 ---------- */
+.searchbox{margin-top:14px;background:#fff;border:1px solid #e7edf4;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 14px;height:46px}
+.searchbox:focus-within{border-color:#a9c6ea;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.searchbox .si{color:#94a3b8;display:flex;align-items:center}
+.searchbox input{flex:1;height:44px;border:none;background:transparent;font-size:14.5px}
+.searchbox .clr{width:24px;height:24px;border:none;background:#eef2f7;border-radius:50%;color:#64748b;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center}
+.searchbox .clr:hover{background:#e2e8f2}
+.searchbox .hint{font-size:11.5px;color:#a3aebd;white-space:nowrap}
 
-        .threshold-item {
-            background: #f8f9fa;
-            padding: 16px;
-            border-radius: 8px;
-            text-align: center;
-        }
+/* ---------- 列表 ---------- */
+.listcard{padding:0;overflow:visible}
+.lhead{display:flex;align-items:center;gap:12px;padding:14px 18px}
+.ltitle{font-size:14.5px;font-weight:700;white-space:nowrap}
+.lsub{font-size:12.5px;color:#6b7280;font-variant-numeric:tabular-nums}
+.listwrap{border-top:1px solid #eef2f7}
+.list-head,.dev-row{
+  display:grid;align-items:center;column-gap:4px;padding:0 14px;min-width:1000px;
+  grid-template-columns:36px minmax(206px,2.2fr) repeat(5,minmax(62px,.85fr)) 88px 88px 48px;
+}
+.list-head{
+  position:sticky;top:62px;z-index:20;height:42px;background:#f8fafc;
+  border-bottom:1px solid #e7edf4;font-size:12.5px;color:#64748b;font-weight:600;border-radius:14px 14px 0 0;
+}
+.list-head .c{text-align:center}
+.list-head .c.l{text-align:left}
+.dev-row{min-height:56px;border-bottom:1px solid #f1f5f9;content-visibility:auto;contain-intrinsic-size:auto 56px}
+.dev-row:last-child{border-bottom:none;border-radius:0 0 14px 14px}
+.dev-row:hover{background:#f9fbff}
+.dev-row.warn{background:#fff7f7}
+.dev-row.warn:hover{background:#fff0f0}
+.c{min-width:0}
+.c.num{text-align:center;font-size:14px;font-variant-numeric:tabular-nums;color:#334155}
+.c.num.hot{color:#e11d48;font-weight:700}
+.c.st{text-align:center}
+.nm-wrap{display:flex;flex-direction:column;gap:3px;padding:6px 0;min-width:0}
+.alias-input{
+  height:29px;width:100%;max-width:236px;border:1px solid transparent;background:#f4f7fb;border-radius:7px;
+  padding:0 8px;font-size:13.5px;color:#1f2937;transition:.14s;
+}
+.alias-input:hover{border-color:#dbe5f1}
+.alias-input:focus{background:#fff;border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.13)}
+.alias-input::placeholder{color:#9aa7b8}
+.name-sub{font-size:11.5px;color:#94a3b8;display:flex;gap:6px;align-items:center;padding-left:2px}
+.fchip{color:#2563eb;background:#eff6ff;border-radius:5px;padding:0 6px;font-size:11px;display:inline-flex;align-items:center;gap:3px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
+.pill.on{color:#15803d;background:#ecfdf5}
+.pill.off{color:#64748b;background:#f1f5f9}
+.pill.err{color:#b45309;background:#fffbeb}
+.pill.warnp{color:#be123c;background:#fff1f2}
+.pill.ok{color:#15803d;background:#f0fdf4}
+.pill.na{color:#9aa7b8;background:#f8fafc}
+.empty{padding:56px 20px;text-align:center;color:#94a3b8;font-size:13.5px}
+.empty b{display:block;color:#64748b;font-size:14.5px;margin-bottom:6px;font-weight:600}
 
-        .threshold-label {
-            font-size: 16px;
-            margin-bottom: 4px;
-        }
+/* ---------- 批量条 ---------- */
+.bulk{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,90px);opacity:0;pointer-events:none;
+  background:#111827;color:#fff;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;
+  box-shadow:0 14px 36px rgba(0,0,0,.28);z-index:50;transition:.22s cubic-bezier(.2,.8,.3,1);white-space:nowrap;
+}
+.bulk.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.bulk .bc{font-size:13.5px;font-weight:600;margin-right:4px}
+.bulk .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff;height:32px;font-size:13px}
+.bulk .btn:hover{background:rgba(255,255,255,.2)}
 
-        .threshold-value {
-            font-size: 20px;
-            font-weight: bold;
-        }
+/* ---------- 菜单 ---------- */
+.menu{
+  position:fixed;z-index:80;background:#fff;border:1px solid #e2e8f0;border-radius:12px;
+  box-shadow:0 16px 44px rgba(15,23,42,.2);padding:6px;width:242px;max-height:360px;overflow:auto;
+}
+.menu-title{font-size:11.5px;color:#64748b;padding:6px 8px}
+.menu-item{display:flex;width:100%;align-items:center;gap:8px;height:34px;border:none;background:transparent;border-radius:8px;padding:0 8px;font-size:13.5px;color:#1f2937;text-align:left}
+.menu-item:hover{background:#f1f5f9}
+.menu-item .cnt{margin-left:auto;font-size:11.5px;color:#94a3b8;font-variant-numeric:tabular-nums}
+.menu-item .ic{font-size:14px}
+.menu-sep{height:1px;background:#eef2f7;margin:5px 4px}
 
-        .form-row {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 12px;
-        }
+/* ---------- 弹窗 ---------- */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.42);display:flex;align-items:center;justify-content:center;z-index:90;animation:fade .14s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:16px;padding:20px;width:min(390px,92vw);box-shadow:0 26px 64px rgba(15,23,42,.32);animation:pop .16s ease}
+@keyframes pop{from{transform:translateY(8px) scale(.98);opacity:.4}to{transform:none;opacity:1}}
+.modal h3{font-size:16px;margin-bottom:6px}
+.modal p{font-size:13px;color:#6b7280;margin-bottom:12px;line-height:1.6}
+.modal input{width:100%;height:40px;border:1px solid #dfe6ef;border-radius:9px;padding:0 12px;font-size:14px}
+.modal input:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.merr{color:#b91c1c;font-size:12.5px;min-height:19px;margin-top:6px}
+.mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
-        input {
-            flex: 1;
-            height: 44px;
-            border: 1px solid #eee;
-            border-radius: 8px;
-            padding: 0 12px;
-            font-size: 16px;
-        }
-
-        .btn-row {
-            display: flex;
-            gap: 16px;
-            margin: 20px 0;
-        }
-
-        button {
-            flex: 1;
-            height: 48px;
-            border: none;
-            border-radius: 10px;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-
-        button:hover {
-            opacity: 0.9;
-        }
-
-        .btn-save {
-            background: #2ecc71;
-        }
-        .btn-refresh {
-            background: #3498db;
-        }
-
-        /* 表格样式 */
-        .table-header {
-            display: flex;
-            background: #3498db;
-            color: white;
-            padding: 12px 0;
-            border-radius: 8px 8px 0 0;
-            font-weight: bold;
-        }
-
-        .table-row {
-            display: flex;
-            background: white;
-            padding: 14px 0;
-            border-bottom: 1px solid #eee;
-            align-items: center;
-        }
-
-        .table-row.warn {
-            background: #fff1f0;
-        }
-
-        .cell {
-            flex: 1;
-            text-align: center;
-            font-size: 15px;
-            padding: 0 4px;
-        }
-
-        .cell.dev-name {
-            flex: 3;
-            text-align: left;
-            padding-left: 10px;
-            display: flex;
-            gap: 8px;
-            align-items: center;
-        }
-
-        .cell.status {
-            flex: 1;
-        }
-
-        .device-list {
-            max-height: 62vh;
-            overflow-y: auto;
-            border-radius: 0 0 8px 8px;
-            border: 1px solid #eee;
-            background: #fff;
-        }
-
-        /* 滚动条优化 */
-        .device-list::-webkit-scrollbar {
-            width: 6px;
-        }
-        .device-list::-webkit-scrollbar-thumb {
-            background: #ccc;
-            border-radius: 3px;
-        }
-
-        .warn-banner {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background: #e74c3c;
-            color: white;
-            text-align: center;
-            padding: 12px 0;
-            font-size: 16px;
-            font-weight: bold;
-        }
-
-        /* 设备别名输入框 */
-        .alias-input {
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            padding: 6px 8px;
-            font-size: 15px;
-            width: 120px;
-        }
-
-        /* 平台设备名只读样式 */
-        .platform-name {
-            color: #666;
-            font-size: 14px;
-            user-select: none;
-        }
-
-        .btn-center {
-            display: flex;
-            justify-content: center;
-            margin-top: 10px;
-        }
-
-        .loading-tip {
-            text-align: center;
-            padding: 10px;
-            color: #666;
-            font-size: 14px;
-            display: none;
-        }
-    </style>
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:74px;transform:translate(-50%,12px);background:#111827;color:#fff;padding:9px 16px;border-radius:10px;font-size:13.5px;opacity:0;transition:.2s;z-index:95;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
 </head>
-
 <body>
-    <div class="container">
-        <div class="loading-tip" id="loadingTip">🔄 设备数据刷新中...</div>
 
-        <!-- 统计卡片【和APP保持一致：总/在线/离线/报警】 -->
-        <div class="stat-card">
-            <div class="stat-item">
-                <div class="stat-label">总设备</div>
-                <div class="stat-val">{{totalCount}}</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-label">在线</div>
-                <div class="stat-val online-text">{{onlineCount}}</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-label">离线</div>
-                <div class="stat-val offline-text">{{offlineCount}}</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-label">报警</div>
-                <div class="stat-val warn-text">{{warnCount}}</div>
-            </div>
-        </div>
-
-        <!--搜索框-->
-        <div class="search-wrap">
-            <input class="search-input" id="searchInput" placeholder="搜索：别名/设备名/在线/离线/报警" oninput="handleSearch()"/>
-            <span class="search-clear" id="searchClear" style="display:none;" onclick="clearSearch()">×</span>
-        </div>
-
-        <!-- 全局阈值显示 -->
-        <div class="card">
-            <div class="title">全局统一阈值设置</div>
-            <div class="threshold-grid">
-                <div class="threshold-item">
-                    <div class="threshold-label">温度上限</div>
-                    <div class="threshold-value" id="globalUpper1">100</div>
-                </div>
-                <div class="threshold-item">
-                    <div class="threshold-label">温度下限</div>
-                    <div class="threshold-value" id="globalLower1">-50</div>
-                </div>
-                <div class="threshold-item">
-                    <div class="threshold-label">转数上限</div>
-                    <div class="threshold-value" id="globalUpper2">10000000000</div>
-                </div>
-                <div class="threshold-item">
-                    <div class="threshold-label">转数下限</div>
-                    <div class="threshold-value" id="globalLower2">0</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 设置阈值 -->
-        <div class="card">
-            <div class="title">设置全局阈值</div>
-            <div class="form-row">
-                <input id="u1" type="number" placeholder="温度上限">
-                <input id="l1" type="number" placeholder="温度下限">
-            </div>
-            <div class="form-row">
-                <input id="u2" type="number" placeholder="转速上限">
-                <input id="l2" type="number" placeholder="转速下限">
-            </div>
-            <div class="btn-center">
-                <button class="btn-save" onclick="saveGlobalThreshold()">保存全局阈值</button>
-            </div>
-        </div>
-
-        <!-- 按钮 -->
-        <div class="btn-row">
-            <button class="btn-refresh" onclick="refreshAll()">一键刷新全部</button>
-        </div>
-
-        <!-- 表头 -->
-        <div class="table-header">
-            <div class="cell dev-name">设备名称</div>
-            <div class="cell">温度</div>
-            <div class="cell">转速</div>
-            <div class="cell">秒</div>
-            <div class="cell">分钟</div>
-            <div class="cell">小时</div>
-            <div class="cell status">在线状态</div>
-            <div class="cell status">报警状态</div>
-        </div>
-
-        <!-- 设备列表 -->
-        <div class="device-list" id="deviceListBody"></div>
-
-        <!-- 报警提示 -->
-        <div class="warn-banner" id="warnBanner" style="display:none;">
-            ⚠️ 当前存在设备参数超出全局阈值
-        </div>
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">托辊数据监测<span class="tag">OneNET · <b id="brandCount">0</b> 台</span></div>
+    <div class="spacer"></div>
+    <div class="scan" id="scanBox">
+      <span id="scanText">已扫描 0/0</span>
+      <span class="bar"><i id="scanBar"></i></span>
+      <span id="scanCycle" style="color:#a3aebd"></span>
     </div>
+    <button class="btn" data-act="refresh-view" title="立即刷新当前视图中的设备"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M20.5 12a8.5 8.5 0 1 1-2.7-6.2"/><path d="M21 4v5h-5"/></svg>刷新本视图</button>
+  </div>
+</div>
 
-    <script>
-        // localStorage key常量
-        const STORAGE_KEY_ALIAS = "device_alias_map";
-        const STORAGE_KEY_THRESHOLD = "global_threshold";
+<div class="wrap">
+  <!-- 统计 -->
+  <div class="stats">
+    <div class="stat" data-act="quick" data-q="">
+      <div class="k">总设备</div><div class="v b" id="sTotal">0</div>
+    </div>
+    <div class="stat" data-act="quick" data-q="在线">
+      <div class="k">在线</div><div class="v g" id="sOnline">0</div>
+    </div>
+    <div class="stat" data-act="quick" data-q="离线">
+      <div class="k">离线</div><div class="v gray" id="sOffline">0</div>
+    </div>
+    <div class="stat" data-act="quick" data-q="报警">
+      <div class="k">报警</div><div class="v r" id="sWarn">0</div>
+    </div>
+    <div class="stat" data-act="quick" data-q="异常">
+      <div class="k">请求失败<span class="mini">token/网络</span></div><div class="v o" id="sError">0</div>
+    </div>
+  </div>
 
-        // 默认阈值
-        const DEFAULT_THRESHOLD = {
-            globalUpper1: 120,
-            globalLower1: -50,
-            globalUpper2: 1000,
-            globalLower2: 0
-        };
+  <!-- 提示条 -->
+  <div id="notice"></div>
 
-        // 默认设备原始配置（token、productId固定，别名从localStorage读取）
-        const ORIGIN_DEVICE_LIST = [
-            { deviceName: "SP180", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP180&et=1871905045&method=md5&sign=xBjM%2BvnEaFMsDG2WG%2FGuzw%3D%3D" },
-            { deviceName: "SP289", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP289&et=1874377434&method=md5&sign=p%2BzXlvPusObeng12ma4GWg%3D%3D" },
-            { deviceName: "SP200", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP200&et=1871905580&method=md5&sign=Y4XwD8QOGtkE3BTDunzz1Q%3D%3D" },
-            { deviceName: "SP252", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP252&et=1874377482&method=md5&sign=OM5dYLT%2FwR%2BC%2BrkvmUn8xA%3D%3D" },
-            { deviceName: "SP299", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP299&et=1874377531&method=md5&sign=lWo7vAGPlz%2FDCtojehCRew%3D%3D" },
-            { deviceName: "SP275", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP275&et=1874377588&method=md5&sign=8Xo7ZYex7f9YIPoseGJkQw%3D%3D" },
-            { deviceName: "SP279", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP279&et=1874377622&method=md5&sign=B6PAfZzzauAEuXvk%2BoiO4w%3D%3D" },
-            { deviceName: "SP237", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP237&et=1874377666&method=md5&sign=Jc1H5ufzXQlGV9kdLMLIRg%3D%3D" },
-            { deviceName: "SP225", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP225&et=1874377700&method=md5&sign=S24OmfiQ5cJ7F%2Fl1SL%2F7zg%3D%3D" },
-            { deviceName: "SP239", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP239&et=1874377756&method=md5&sign=NQvtnK%2BMRPM1pd9YiPLREw%3D%3D" },
-            { deviceName: "SP226", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP226&et=1874377791&method=md5&sign=J6XQDjjkLrXyBz2Uj61jKQ%3D%3D" },
-            { deviceName: "SP221", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP221&et=1874377833&method=md5&sign=Xmp8Qt1ggBN7OlvuGF%2FKWA%3D%3D" },
-            { deviceName: "SP229", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP229&et=1874377880&method=md5&sign=Fmy89latb4VpBzwb0t1uPw%3D%3D" },
-            { deviceName: "SP244", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP244&et=1874377922&method=md5&sign=KajxRCQdHHV6cj5VOYkF%2FA%3D%3D" },
-            { deviceName: "SP288", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP288&et=1874377957&method=md5&sign=scPNEThTdOnr6m754hYdag%3D%3D" },
-            { deviceName: "SP290", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP290&et=1874377993&method=md5&sign=gDHzBO4G7PWLAN3WdMZM1g%3D%3D" },
-            { deviceName: "SP222", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP222&et=1874378031&method=md5&sign=sjrvShpxwiCxidfpUS4a%2Fg%3D%3D" },
-            { deviceName: "SP282", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP282&et=1874378066&method=md5&sign=sVsinZloMjAsXf5s4%2BIzYA%3D%3D" },
-            {deviceName: "SP342", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP342&et=1876793400&method=md5&sign=AftRBo%2B39DluUEBq0HLj0A%3D%3D" },
-            { deviceName: "SP302", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP302&et=1876957262&method=md5&sign=VzMjnlQvTldSy4D%2Fg9DSkQ%3D%3D" },
-            { deviceName: "SP329", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP329&et=1876957307&method=md5&sign=gBR4R24gP%2FnUMXfypfDC3A%3D%3D" },
-            { deviceName: "SP311", productId: "th0Bcjow5r", token: "version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2FSP311&et=1876957337&method=md5&sign=gMJIXbyeHfj8XDulv4rE9Q%3D%3D" }
-        ];
+  <!-- 搜索 -->
+  <div class="searchbox">
+    <span class="si"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><circle cx="11" cy="11" r="6.6"/><path d="M15.8 15.8L20.5 20.5"/></svg></span>
+    <input id="searchInput" placeholder="搜索：别名 / 设备名 / 文件夹名 / 在线 / 离线 / 报警 / 异常" autocomplete="off">
+    <button class="clr" id="searchClear" title="清空">×</button>
+    <span class="hint">点击上方数字可快速筛选</span>
+  </div>
 
-        // =========运行时变量=========
-        let globalUpper1,globalLower1,globalUpper2,globalLower2;
-        let deviceList = [];
-        let isRefreshing = false;
-        let round = 0;
+  <!-- 阈值 -->
+  <div class="card" id="thCard">
+    <div class="th-head">
+      <div class="th-title">全局统一阈值</div>
+      <div class="th-vals">
+        <li>温度 <b id="vT">-50 ~ 120</b></li>
+        <li>转速 <b id="vS">0 ~ 1000</b></li>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn sm" data-act="th-toggle">修改</button>
+    </div>
+    <div class="th-form" id="thForm" hidden>
+      <div class="th-field"><label>温度上限</label><input id="u1" type="number" step="any"></div>
+      <div class="th-field"><label>温度下限</label><input id="l1" type="number" step="any"></div>
+      <div class="th-field"><label>转速上限</label><input id="u2" type="number" step="any"></div>
+      <div class="th-field"><label>转速下限</label><input id="l2" type="number" step="any"></div>
+      <div><button class="btn primary" data-act="th-save">保存阈值</button></div>
+      <div class="th-err" id="thErr"></div>
+    </div>
+  </div>
 
-        // 读取别名映射
-        function loadAliasMap(){
-            try{
-                const str = localStorage.getItem(STORAGE_KEY_ALIAS);
-                if(!str) return {};
-                return JSON.parse(str);
-            }catch(e){
-                return {};
-            }
-        }
-        // 保存单个别名
-        function saveOneAlias(deviceName,alias){
-            const map = loadAliasMap();
-            map[deviceName] = alias;
-            localStorage.setItem(STORAGE_KEY_ALIAS,JSON.stringify(map));
-        }
-        // 加载阈值
-        function loadThreshold(){
-            try{
-                const str = localStorage.getItem(STORAGE_KEY_THRESHOLD);
-                if(!str) return {...DEFAULT_THRESHOLD};
-                const obj = JSON.parse(str);
-                return {...DEFAULT_THRESHOLD,...obj};
-            }catch(e){
-                return {...DEFAULT_THRESHOLD};
-            }
-        }
-        function saveThresholdToStorage(){
-            const obj = {globalUpper1,globalLower1,globalUpper2,globalLower2};
-            localStorage.setItem(STORAGE_KEY_THRESHOLD,JSON.stringify(obj));
-        }
+  <!-- 文件夹 / 文件夹视图头 -->
+  <div class="card" id="foldersCard"></div>
+  <div class="card" id="viewHead" hidden></div>
 
-        // 初始化设备数组：合并原始配置 + localStorage别名，实时状态置默认
-        function initDeviceList(){
-            const aliasMap = loadAliasMap();
-            deviceList = ORIGIN_DEVICE_LIST.map((dev,idx)=>{
-                return {
-                    ...dev,
-                    alias: aliasMap[dev.deviceName] || ("设备"+(idx+1)),
-                    ADC1: null, ADC2: null, ADC3: null, ADC4: null, ADC5: null,
-                    isWarn: false, online: false, lastCheckRound:-1
-                }
-            })
-        }
+  <!-- 设备列表 -->
+  <div class="card listcard">
+    <div class="lhead">
+      <div class="ltitle" id="listTitle">未分组设备</div>
+      <div class="lsub" id="listSub"></div>
+      <div class="spacer"></div>
+      <div class="lsub" id="listTip"></div>
+    </div>
+    <div class="listwrap">
+      <div class="list-head" id="listHead">
+        <div class="c"><input type="checkbox" id="chkAll" title="全选当前列表"></div>
+        <div class="c l">设备 / 别名</div>
+        <div class="c">温度</div>
+        <div class="c">转速</div>
+        <div class="c">秒</div>
+        <div class="c">分钟</div>
+        <div class="c">小时</div>
+        <div class="c">在线状态</div>
+        <div class="c">报警状态</div>
+        <div class="c">操作</div>
+      </div>
+      <div id="listBody"></div>
+    </div>
+  </div>
+</div>
 
-        window.onload = function () {
-            //读取阈值
-            const th = loadThreshold();
-            globalUpper1 = th.globalUpper1;
-            globalLower1 = th.globalLower1;
-            globalUpper2 = th.globalUpper2;
-            globalLower2 = th.globalLower2;
-            initDeviceList();
+<!-- 批量操作条 -->
+<div class="bulk" id="bulkBar">
+  <span class="bc" id="bulkCount">已选 0 台</span>
+  <button class="btn" data-act="bulk-move"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M3 7.5A2 2 0 0 1 5 5.5h3.7a2 2 0 0 1 1.6.8l.8 1.2H19a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>移到文件夹</button>
+  <button class="btn" data-act="bulk-remove" id="bulkRemove"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M9 14l-5-5 5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>移出分组</button>
+  <button class="btn" data-act="bulk-clear">取消选择</button>
+</div>
 
-            renderDeviceList()
-            refreshThresholdUI()
-            startAutoPoll()
-        }
+<div class="toast" id="toast"></div>
 
-        // 自动轮询，和APP对齐自适应间隔，最小3秒
-        function startAutoPoll() {
-            fetchAllDevice()
-            const base = 3000;
-            const adaptive = Math.max(base, deviceList.length * 120);
-            setInterval(fetchAllDevice, adaptive);
-        }
+<script>
+/* 由 token清单.csv 生成：745 台设备，仅保留 [设备名, sign]，运行期拼回完整 Token */
+const RAW = [["SH1","ZINE1j6nZIz1qGJeZ7tDoA%3D%3D"],["SH2","1RNM7XGKwhaBNXFYdslcnQ%3D%3D"],["SH3","Uq2vx3Z1FNgWFkxt%2BKcDRQ%3D%3D"],["SH4","3yXHAzucgdF4hLlw7cdf6g%3D%3D"],["SH5","7kqkrnIsu%2BwR3LJ59iq2ag%3D%3D"],["SH6","kmvxDYpzVFiEFS%2Be0sBhXQ%3D%3D"],["SH7","rsizcGLg80Ocas9DQHHbrg%3D%3D"],["SH8","tX4Z4nmyHmcGBfpjavxdTQ%3D%3D"],["SH9","lIJVsPcPa7shJFxfr2oM6w%3D%3D"],["SH10","VAwf4sL5dsxK1nNHbCYqCw%3D%3D"],["SH11","qRVgHRhoj2J1ehYqWiU8Sw%3D%3D"],["SH12","qoGicOf162hNMeGsC%2BslHg%3D%3D"],["SH13","r3q%2FbF03xL55UReK9HSLuQ%3D%3D"],["SH14","yh2u4ItX6%2BLYKwzMVbagyg%3D%3D"],["SH15","RaWRaDSXuroksLcpHVn2hw%3D%3D"],["SH16","491YVa73Cy1RIsdB1qmUxw%3D%3D"],["SH17","YB7l9egSbdTdFnSYFK%2Bc1g%3D%3D"],["SH18","mVzqi8bnHt8uZN2fcbBGAA%3D%3D"],["SH19","4cnoLGd8I9TLef7Jp1Ok6A%3D%3D"],["SH20","mYeZuYSU94NcEHN9wTkLVA%3D%3D"],["SH21","SlmsMdk65Lig%2FWy8RxOMag%3D%3D"],["SH22","dRBySUT2h7nZFM5OD2yyuQ%3D%3D"],["SH23","32UiWssnCXvOglDnpKEkpg%3D%3D"],["SH24","6JMeezr6qqx7S7YMaPhOlA%3D%3D"],["SH25","UOusHGTLLvsU%2BUw6eJNDMw%3D%3D"],["SH26","0bXUNqj%2BIw7%2BcsLAjetSOQ%3D%3D"],["SH27","IVyd6xPbUKJW6mVjuTELLw%3D%3D"],["SH28","2tKN2uZ3aqv6WuXmZ75Yzw%3D%3D"],["SH29","TV9H%2F%2BYWz5C0q%2FvkHrJiqA%3D%3D"],["SH30","kWX25LRaVXF4b2LZJbwNDg%3D%3D"],["SH31","z8utULlYSncGY2663XBlNw%3D%3D"],["SH32","0gKjSl8CaHzShR9knYffLg%3D%3D"],["SH33","IVzxukkC16Pdv5MoykXebw%3D%3D"],["SH34","P%2ByDChOOVwNjx7Y2RQdGmA%3D%3D"],["SH35","bdhoKy8ZBn9VUEw9bWaoZg%3D%3D"],["SH36","TOgeO1FAXWmyIiBwY3%2FMwg%3D%3D"],["SH37","97y0MQ%2Frlp%2Bzd08TZHpisw%3D%3D"],["SH38","5iG%2Fd%2BGmS1Ez2GEQlcI3vA%3D%3D"],["SH39","Lh1Oqm%2FBnD1v%2F9zWXXUvAg%3D%3D"],["SH40","OD1uh4teecqv4gV6RCc5VA%3D%3D"],["SH41","ugAPqPzNipX%2BLkOgq9O82A%3D%3D"],["SH42","D4yYdqI8XGs1kOOTAD3gag%3D%3D"],["SH43","EoY83CB5M13dN%2FhMpFJvjQ%3D%3D"],["SH44","AhkZGbkE%2Fk2p3b32rkR1Ww%3D%3D"],["SH45","GUh6C%2BW01XFcRQluwZfMSA%3D%3D"],["SH46","4o6eYpMImmIljQo%2FtrL4Vg%3D%3D"],["SH47","3wuKBWNucbz1SCIg0O5O7g%3D%3D"],["SH48","nmWnxPHJjxQNLPo7KrSgkg%3D%3D"],["SH49","FE26AgzrcEUOCcKakUodbg%3D%3D"],["SH50","N%2BpqnQAba5xQTfF4RFPaaw%3D%3D"],["SH51","eg%2BYuLPYYaBdcZ6UjTF%2Blg%3D%3D"],["SH52","kjmgF5JKTNDYGB25Joq%2BGg%3D%3D"],["SH53","v6Cq0EKWsGeeO8O9NLMXww%3D%3D"],["SH54","AuLHGQzXdFWnbE%2FTBYIfbg%3D%3D"],["SH55","8QZxBPxH9nkdZdIsas3vmw%3D%3D"],["SH56","G%2F1oNBmq2LLnYQdNnb9Shw%3D%3D"],["SH57","wIuuV9pGBdASPZCo6%2FqqKg%3D%3D"],["SH58","rN3igTC%2F5OJWKB0131vrRg%3D%3D"],["SH59","VST9ZYsj9V7kZMblE6gugg%3D%3D"],["SH60","kCJ9SeaALnjCS%2B5uWgFO1Q%3D%3D"],["SH61","eS5dTay5dGzSibOxbkpi7w%3D%3D"],["SH62","zfaZCuVIIQhRSmaHYihskw%3D%3D"],["SH63","jayCQQmLZtwxXTwa9ei5cQ%3D%3D"],["SH64","FdY%2FWDISjPko0FBhFSONew%3D%3D"],["SH65","f54A21Bk0rzT1TbuNG17iw%3D%3D"],["SH66","2f7Mez0ao3BC4PY7DqJGKg%3D%3D"],["SH67","ekHpKdDTlHzx92VKNCpiug%3D%3D"],["SH68","5oYVzihoPdsCPH4GfsKgrQ%3D%3D"],["SP1","vDbArxgbGwyt24eKJCYb7A%3D%3D"],["SP2","AtGf%2FlDrHcwM9p%2FnS2J%2Bzw%3D%3D"],["SP3","MghSZtg7F1ZccjDbM2nolQ%3D%3D"],["SP4","C982opex9%2BzgbbwXzqkbWg%3D%3D"],["SP5","8Ed2H50au%2Bkf1VWdMBScsA%3D%3D"],["SP6","%2F0c6Nb%2B3XEiA2TFWm90dNg%3D%3D"],["SP7","VJzA1q0dpfPWOhexVgcdcw%3D%3D"],["SP8","4jfA7fuhJm6u%2B0oPJ9ZvqA%3D%3D"],["SP9","FrOaKj94RQREE4yk%2BL%2FzlQ%3D%3D"],["SP10","OPzgefCIg36aDIIp%2F44a3w%3D%3D"],["SP11","sGNaFdBDyz9TQsJdkQCy6w%3D%3D"],["SP12","tEuzxwPbdmONI1VIARxIfQ%3D%3D"],["SP13","%2BCeGD1GkUUfW3pfcsbszFA%3D%3D"],["SP14","NTWYHAY38iZBjc4PCVaxWw%3D%3D"],["SP15","yEpjfRdntHTTYX8ejYYiug%3D%3D"],["SP16","VLTVZWLDyvDIbRsUQYWRGw%3D%3D"],["SP17","DeKGq7anaAzng854IWURrA%3D%3D"],["SP18","HOtZppPPACGDQ8lLhKbBww%3D%3D"],["SP19","G1NdVCgJJmk2DnIbCtmmFQ%3D%3D"],["SP20","rasX3kjs7svmbTVedS9Qog%3D%3D"],["SP21","a0FDZPxbbDFa1pv3LgtFSg%3D%3D"],["SP22","lkyaCCEptiqB2krtMeFkJg%3D%3D"],["SP23","r1otW1HyoQChxEWI37noAg%3D%3D"],["SP24","R0dokLUe6oUe2GWm6%2FVAqA%3D%3D"],["SP25","vpaRXgbwoe4AzfO4NSgIag%3D%3D"],["SP26","%2BDDm204aZrNWzkzeVsm6HA%3D%3D"],["SP27","gTC9bWHYvNUCxeyL%2FrpnoA%3D%3D"],["SP28","elFVw8dHquZpVWnlj8Edmg%3D%3D"],["SP29","Xst%2FAQxhWoiUpARjlR9Htw%3D%3D"],["SP30","HeAhMXxuoWoaTk7H5iTQXw%3D%3D"],["SP31","2I55j8Lb7MKw9HQ6b6TeFA%3D%3D"],["SP32","2ubgDHRpuNELF1yls2fugQ%3D%3D"],["SP33","kGRCxiigdCjjgxaWy3yotg%3D%3D"],["SP34","bnoDLN2IgJbFQyGbErbEKg%3D%3D"],["SP35","HKJCGYemnZaoMevMoaG9yQ%3D%3D"],["SP36","ccCdqtmvLP045tnsCZjXSg%3D%3D"],["SP37","b7fQUJU3U%2FX%2BINutOWRBWA%3D%3D"],["SP38","PThpK0j3Hp5ZWB6vjuAA5w%3D%3D"],["SP39","wod0%2BXQFLEKHVMsYWfAXvQ%3D%3D"],["SP40","FGQWRcF%2FVBfuomVbCnGfeA%3D%3D"],["SP41","zHl3UYrqw3Xz89NRpFFtKg%3D%3D"],["SP42","YHuZSWom7WqYL5bb66E9%2Bw%3D%3D"],["SP43","RWyqsu7eLdv8DZDq16seVg%3D%3D"],["SP44","jav3YxKChRco97%2FFrDAmZQ%3D%3D"],["SP45","cX1UYg6p%2FmM9Hh8baoWu9g%3D%3D"],["SP46","k664BNSu51s%2B7xuPJwrUlQ%3D%3D"],["SP47","JtLhbwPVSKeTT8qYiOrAKw%3D%3D"],["SP48","uYq%2BFqX%2FGcX%2FKW4Zzz%2BqRw%3D%3D"],["SP49","nYZlHuB1QDXpTc0TAQs3aQ%3D%3D"],["SP50","gutxwkRQJI4Oz3Evu7xAfg%3D%3D"],["SP51","LsAKxCoQgux7%2FrCff79cog%3D%3D"],["SP52","t3%2B3sDaDu68G13VQVrHUbA%3D%3D"],["SP53","nSG5pdmDiRpFEiK2ycm28A%3D%3D"],["SP54","1KtKp8bHzQ2bHVcBpocRyQ%3D%3D"],["SP55","CZ0lGsqphjNzJoBMLC6rMg%3D%3D"],["SP56","di7aq%2FhV9mMEcQcG73TKbA%3D%3D"],["SP57","CEFrRRB4soim%2B78L%2BHAHiQ%3D%3D"],["SP58","gDzBVg72r4fDJdjm8ufUXQ%3D%3D"],["SP59","mMXNZtmz%2FjKUPpe4J5ZWxw%3D%3D"],["SP60","6PVremtyajC6vS3Al5tgNg%3D%3D"],["SP61","rIHckiJRD5AnnFNdcdYP5A%3D%3D"],["SP62","s3bRycfh6Ne7szX%2FOCVy0w%3D%3D"],["SP63","IIa5SezaU8XxwC4g5xIERw%3D%3D"],["SP64","j4HXYFbRy%2BJmb4FyaAekvw%3D%3D"],["SP65","7CY5OjQEE36WuXXVwIIHhg%3D%3D"],["SP66","sm7%2BfmR0hHq4%2BgrqBjGSYw%3D%3D"],["SP67","eKbB%2FyXUlIDCCnIh82mjUw%3D%3D"],["SP68","bdsnj%2F07feYCy3LLHb4h5g%3D%3D"],["SP69","T%2FZaqMhMFUSvSX6JNpIBbQ%3D%3D"],["SP70","3GLOtTyAPATKVeqvNONEfA%3D%3D"],["SP71","zqa0I%2By6oe8xNymASoUttA%3D%3D"],["SP72","a1mL65WStIB%2B5REbghZkyw%3D%3D"],["SP73","exJslto%2BlrUg4Ln5WAjOSg%3D%3D"],["SP74","22fJSwRbsK3C%2B95PU57raA%3D%3D"],["SP75","94wPiSZjdqV38p3spDPGqw%3D%3D"],["SP76","r9p5Ys76jfMXZCuDy%2FlIrg%3D%3D"],["SP77","qQedqm4WFm8GUJ0qxj9cAA%3D%3D"],["SP78","4Oh2U39oA4ozlRSlImRQ0A%3D%3D"],["SP79","eWvjIAzt7Rd8%2BFzZzFfyGA%3D%3D"],["SP80","BgBisCOWlayUQ88Hv0dxfw%3D%3D"],["SP81","SPLdctuefEWh4UE67%2B2tzw%3D%3D"],["SP82","XIJ5Y3JidexchUl9nWjHag%3D%3D"],["SP83","hEvit3DBxwKJS3EaVcaEYw%3D%3D"],["SP84","Di0VYBQX%2Faw40wcVKzDSOw%3D%3D"],["SP85","hkQylmTmHZ5FbQXXki53cg%3D%3D"],["SP86","CLTwMP5Gl0ZZiHrwhwxGuw%3D%3D"],["SP87","9fUAosLsdIST5B8EZmymeg%3D%3D"],["SP88","KJvuUE%2F8uTEloa2OQl3p1g%3D%3D"],["SP89","z8wnIYUbEQy9kDgVIuhHzg%3D%3D"],["SP90","TOIHU4UnTr5G5IC8LZ2qWw%3D%3D"],["SP91","TkG6mwQ7SqxOe78sYbLH3w%3D%3D"],["SP92","ime3y9IIWKqoxYG4gEl9RA%3D%3D"],["SP93","4syCn7Uh21CrwUyzw9%2Fjkw%3D%3D"],["SP94","s3fIFXps4fIbkACudwIzVw%3D%3D"],["SP95","wnKzSjZUBWRzjNHCfsaJ7w%3D%3D"],["SP96","d03Ze0emsGm0%2BWYVr6BG1A%3D%3D"],["SP97","TUZJFA1F%2FpSefRog1LgW3Q%3D%3D"],["SP98","xA7E28jL4DsOc59pHCqxhg%3D%3D"],["SP99","VfgKl2YtWaPKZnId9%2FnA0w%3D%3D"],["SP100","IAfWAN%2BUlXSmn8Bqx71CUQ%3D%3D"],["SP101","y4A3A6cjJAnc8N0XIhpx%2FA%3D%3D"],["SP102","BCe354HZmcgE81WTvoLwPw%3D%3D"],["SP103","05CUrwu40vPSuq5DO1HRXA%3D%3D"],["SP104","3CuxLzISkxb2YXo%2FqJpibg%3D%3D"],["SP105","XTHotj204wUqT%2FGc7vrj9Q%3D%3D"],["SP106","lqq9k7wpVjlmaxThF97Nfw%3D%3D"],["SP107","MZ1yOCaeTbV1jmtQ7mMd%2FQ%3D%3D"],["SP108","joHzgGx8C0g2konIwGVLHA%3D%3D"],["SP109","hut%2F5mOmCPuIXPplN%2FCDnQ%3D%3D"],["SP110","S0WjOSDDvX20RX6EyRjV0A%3D%3D"],["SP111","hOAph%2FkE%2BV0UokPP%2FbIIDw%3D%3D"],["SP112","74Tc7Jyc3jh5JgjQ3XfSlg%3D%3D"],["SP113","cXjC1jvNz%2Bp8sab%2FIVOVmA%3D%3D"],["SP114","Iq%2BZ49mYGF%2FjFKY9%2FZL90g%3D%3D"],["SP115","XMs5Y0g%2BuZS1pIcSJVnGQg%3D%3D"],["SP116","rnqEwTQ3CIm1OTQnaCaM7A%3D%3D"],["SP117","ZWDQvvfqeO9oedIIOhCMeA%3D%3D"],["SP118","bCMTwdgGsvcUo8KmKWWUfg%3D%3D"],["SP119","bx6G0zRUulhW4WgQg0vH%2FA%3D%3D"],["SP120","0bwR8%2BXqBhZeAulgoiRUhA%3D%3D"],["SP121","0ezRjk%2BpI2HbLmdsGojKfQ%3D%3D"],["SP122","RDZEGE7XHN6ZgW%2FugYgqeQ%3D%3D"],["SP123","weFKUcbzFDZrhuLHt3fsrg%3D%3D"],["SP124","BdGIBqGPeGzuSoCcFN4EKw%3D%3D"],["SP125","tvzgowjvYTmu2guMERxDMw%3D%3D"],["SP126","m1OU04WQbc0Wa7Nm3mqr5A%3D%3D"],["SP127","ZjYF0GekUXQxe8wBHFs16Q%3D%3D"],["SP128","LvadIFqQarGrqV5cf2QFHA%3D%3D"],["SP129","jkSaCfIMefidaM6gibulGA%3D%3D"],["SP130","9u59bHGQclkG7LbSUZUE%2Fg%3D%3D"],["SP131","TjddvobRXVBkxa%2B2PLnUhw%3D%3D"],["SP132","Jje4%2BIc6%2Fe0lS2nUfhrbSQ%3D%3D"],["SP133","DZ9eTECFWSd3JLM%2B2o5KNg%3D%3D"],["SP134","g8ZldI45gAiYHRxKalwtHg%3D%3D"],["SP135","6oHVYdXJGkExzOEZaQ%2FejA%3D%3D"],["SP136","8BihygFvZ7UkcqptVDJjCQ%3D%3D"],["SP137","G9KLHVK9vkYMHUsguzvLwg%3D%3D"],["SP138","ay6Bm3wh4dpX%2B%2B%2FvZyQW9Q%3D%3D"],["SP139","WbwoR11ZPo1OY3RT5RhY6g%3D%3D"],["SP140","C%2FqShGT7PvBxf65a3jJYXQ%3D%3D"],["SP141","AvwoUP0KwealOqo0Acf%2B7Q%3D%3D"],["SP142","mLHUHRDV3IiLmXgnPUn1Qg%3D%3D"],["SP143","1lyCWfimFFko4bEAqv227Q%3D%3D"],["SP144","zfPn%2BN7VpONzPMMli55d1A%3D%3D"],["SP145","V%2FTf%2BrDqxTCEvXe%2F7jdYdA%3D%3D"],["SP146","XMXsXl%2FFci2PzTJ6gtGX6Q%3D%3D"],["SP147","Vx7atZDPmoTLztQafcqOvA%3D%3D"],["SP148","wtHrRxlfLoFsUnjFUn08Mg%3D%3D"],["SP149","gYQnRHIUUGdeh8d7vgVYiQ%3D%3D"],["SP150","6P11ojzEACHIZt6V5laKmQ%3D%3D"],["SP151","GyPvnUzXn59GKu4B%2BJPXlg%3D%3D"],["SP152","qDyEUC5FZQx1BbLZkZfbtw%3D%3D"],["SP153","BOhSguzz6t1V1B2eFk3mnw%3D%3D"],["SP154","5L0JCh8kA1QHhTCBUgBrcA%3D%3D"],["SP155","janDOga3DvQBLPcjWDnu%2Bw%3D%3D"],["SP156","kBiIUm9QdRRobZ0htLws1Q%3D%3D"],["SP157","rJqaVPr%2BKJcczQG9CyQrmw%3D%3D"],["SP158","1Wevze3kEP7yyeDu%2FWOSbw%3D%3D"],["SP159","d8csqFd7vddPtbbiam4XKw%3D%3D"],["SP160","pGQ5v21%2BQo%2BAR%2BlvpDl7bg%3D%3D"],["SP161","%2FUK9DN8l7qIzZbQoPTchgA%3D%3D"],["SP162","p%2FyQNxMnwAJOR2YAx7GrDA%3D%3D"],["SP163","4POMZc2apPgSWZqKopijTg%3D%3D"],["SP164","VRroU33PP%2BY0mJ5zNJjMjw%3D%3D"],["SP165","lsXzjnhED0daV%2B%2FnwOUP%2Fw%3D%3D"],["SP166","VX3VXnnslYcpJImN1J3w5A%3D%3D"],["SP167","KAA7nFe2hHPj8tsZhMM4ag%3D%3D"],["SP168","lC7gWc1IGTiwZxHaNulWsA%3D%3D"],["SP169","4Qepa2bAEULTW7WGjiud2w%3D%3D"],["SP170","RBpzeq2%2B3Zq9XOnFzmK9GQ%3D%3D"],["SP171","MvVEmeCxx4WJ6pkenjOi6w%3D%3D"],["SP172","pVgb4qN5qlW1T88TDWeKHA%3D%3D"],["SP173","e6k9v1RgV2e0QJzsamr1bg%3D%3D"],["SP174","2rcdRgbXe7GCm5lEpHADIw%3D%3D"],["SP175","MbzOPCaEXlyfpmLmvetCmA%3D%3D"],["SP176","F9U4DAJcJnwyV2ujiVQrWw%3D%3D"],["SP177","SdZ0R%2F83DPrWumiyvp1gGg%3D%3D"],["SP178","XZB1Sv7Uft%2BF2BjP8kBjtQ%3D%3D"],["SP179","OzM7oGoEMLd0VHIYcLU6HQ%3D%3D"],["SP180","gzNyRENd2%2BIjqtpYn%2BQ2Wg%3D%3D"],["SP181","9JnWiAmc%2FyhVqoUAHLEBFQ%3D%3D"],["SP182","6mgo7dnWUFMKteVvqyI24g%3D%3D"],["SP183","zFlvFwTWjiAOZS07x3TZuw%3D%3D"],["SP184","s461EqJBavrtaNzi2UTzig%3D%3D"],["SP185","hM19keI9myQAJSC%2FXlF0Ww%3D%3D"],["SP186","ECX2cLxQ%2FppYCc4G%2FimEqQ%3D%3D"],["SP187","fUcsv%2BXQJGoDPRZN6cAcmQ%3D%3D"],["SP188","VHKe9MfUff72%2BrQFhClBVQ%3D%3D"],["SP189","w3GBTBmqBN33nWabuZ2bcw%3D%3D"],["SP190","alwjWqMpWmlbONBRFpODVA%3D%3D"],["SP191","mmnOBzEJmEeYvvLjiApz7A%3D%3D"],["SP192","E3uEbUVVCNXInV8v82u15w%3D%3D"],["SP193","cH1jhEkLXMH0JVtnHq%2FTKw%3D%3D"],["SP194","zLNy0yf8AahgY%2FJBztigUw%3D%3D"],["SP195","MK%2BVyw5KFyefvnuXTmsV7w%3D%3D"],["SP196","pgQFGZ0Dn6tDDff5fh5How%3D%3D"],["SP197","Yu%2ByxOfiYtAnYsfVYZRshQ%3D%3D"],["SP198","DffMDnmXGdYDQXBuJ1u2iw%3D%3D"],["SP199","E2qMnUizHp6SyOnyPC5NAg%3D%3D"],["SP200","iS%2BzEl9RrpAYNqJzFZ%2BJsg%3D%3D"],["SP201","AEUyc9lae4JgvV%2F7hyUpYw%3D%3D"],["SP202","yf1yYx%2BdVsKLsHVOuvy7vQ%3D%3D"],["SP203","wjFCE%2FTZ0tTg7OdkmVNxvw%3D%3D"],["SP204","yLumGCzceN63PFJD6kvgpg%3D%3D"],["SP205","tMwjxQzm%2FBLAf8dopLwMVA%3D%3D"],["SP206","M0ToOBPOYUrxGxFOs7y%2Fcg%3D%3D"],["SP207","2kkcfG4Jqs0wCCnl%2BTfpKQ%3D%3D"],["SP208","dWBwjJg%2B9gcozkeLuxLC0Q%3D%3D"],["SP209","LomO%2FRRJNeS2rPTNyK4Q%2Fw%3D%3D"],["SP210","ta3DGmvPTzaB%2FPXROPgkGQ%3D%3D"],["SP211","dwBtSi3nffkO0hZsp01Ezg%3D%3D"],["SP212","7%2F8zZWfwyEH2WiEMXwf96A%3D%3D"],["SP213","FqUDxo31srCx3CB1ibuscg%3D%3D"],["SP214","fDZNItjWytEhVbqbd5CCRA%3D%3D"],["SP215","YwAKD6dZgpe1bErLxJWRfg%3D%3D"],["SP216","mI0PUybZdHbEtgd7w6lZWg%3D%3D"],["SP217","PFAdlxfmugGFQzUUTcEj8g%3D%3D"],["SP218","E9Q3TMBa9QfE7oW4MZ7F7g%3D%3D"],["SP219","AVt0YHlRa%2B6hR%2Bfxps541Q%3D%3D"],["SP220","goIuidcHcq1vIZ%2FauhvWJA%3D%3D"],["SP221","Bxtfh58vhSO%2Bkr%2FqoPEstQ%3D%3D"],["SP222","HlVD4Tnknh6kMTturHOlgA%3D%3D"],["SP223","VuDj%2FT6QXrVMv0kH7Rc%2FIw%3D%3D"],["SP224","OSbIws6LGywErLN767Gkrw%3D%3D"],["SP225","2I7euO6VwlRXM%2BYJj0QE%2Bw%3D%3D"],["SP226","ZXgkY97csaW6y8yWNiiYwQ%3D%3D"],["SP227","siFmv7qzO452QEhyrNKlFw%3D%3D"],["SP228","SFHyaEXa9lq%2FEHi5TuhZQg%3D%3D"],["SP229","nxdag3BWF1lZqf99mqmqOQ%3D%3D"],["SP230","08UY76ivMBmU6I5BthQrmg%3D%3D"],["SP231","qSut7xrGWvIozYZJ3ALZGg%3D%3D"],["SP232","kEFrHmC9ybQup5zFxdhMqw%3D%3D"],["SP233","tUJiWX5QYHiw3S3VUiMPYA%3D%3D"],["SP234","z0pmYBRx13wtGR2cVRaTsg%3D%3D"],["SP235","61kOBEWqUTzh8PZrito7Yg%3D%3D"],["SP236","sh7wU8ao%2FOdxUss0xd853Q%3D%3D"],["SP237","9Pvg2%2BPaDfjYsm4pMCIEtg%3D%3D"],["SP238","3YH%2BAIkBAJk%2BTiheuCtl5w%3D%3D"],["SP239","AW1jSUQEyth2ce2h3Ck5bg%3D%3D"],["SP240","hWm1HsXWMwe%2Fy1hQo0ExZw%3D%3D"],["SP241","Yz3T0SgxCfeWfJSuimjsHQ%3D%3D"],["SP242","BefOtfRGnwcfPMAPp9dNmg%3D%3D"],["SP243","JUVndfHDkmMTBQswb7yK%2BA%3D%3D"],["SP244","fBwOyt5BuAEdGkUYxRUKtA%3D%3D"],["SP245","1nv8WnuuCoJxgT5d2wZbRA%3D%3D"],["SP246","4pPdeDXvC4HGfDTHtweCWQ%3D%3D"],["SP247","BiNevG%2FgZOceoi9N8yHqeA%3D%3D"],["SP248","OeonptNmjK%2BPvuaX8C2dGg%3D%3D"],["SP249","8%2B5yjt%2FYknDO%2BpI4%2FWkudA%3D%3D"],["SP250","Z5EcSXqlJcT%2BN%2BNePg2d%2Bw%3D%3D"],["SP251","ijDY2E6onaG0kOzUeK3hVA%3D%3D"],["SP252","CsLirpSK7voujrd0kvrH9w%3D%3D"],["SP253","POJvmuJHgYf6%2FNfFITGHPw%3D%3D"],["SP254","JU%2FwLvwNiyE%2ByB7F%2FS5yHQ%3D%3D"],["SP255","CofNYzlJURu7tAtaz0QAEQ%3D%3D"],["SP256","Q7lI64YbDIlIlw%2BZhM%2FH7A%3D%3D"],["SP257","rQQo3eTxOCi605Pw1hwi4g%3D%3D"],["SP258","JKX%2FIsdBvtvc%2B0EXFSj%2B2g%3D%3D"],["SP259","kN0lr0bQfnTF4Ydxs8yCxg%3D%3D"],["SP260","StKUKW0hmx0QmQaO015JRg%3D%3D"],["SP261","4YsNWn%2FMY52A7L28kWJUWA%3D%3D"],["SP262","dctBR6G%2BFwyQElpr7JGSjA%3D%3D"],["SP263","R37wYt325fSGjXHK6NYbvw%3D%3D"],["SP264","kMyG40iMXb3bD4b3pVPrHg%3D%3D"],["SP265","mPfgTi8WYQuLwuqlkjZoqA%3D%3D"],["SP266","AnHpuQ499zRmsppvdBXnbA%3D%3D"],["SP267","fr8Um%2F6w2Eqx6Yip5fN22g%3D%3D"],["SP268","MSdWpgmKlBgKn40d%2FY3joA%3D%3D"],["SP269","C%2FCRuDwdeaXrlQYr9EysbA%3D%3D"],["SP270","B9T6gP2mcM8cJTgx0GO48A%3D%3D"],["SP271","Q5cWLD4Y3h7Iuqs2J0PeZA%3D%3D"],["SP272","hC93v3d2qG8%2BjH5xiAPLKw%3D%3D"],["SP273","IWmepAHBd4pnlI3jj168Sg%3D%3D"],["SP274","qVFTWRllWFiT64SZ9E9a4g%3D%3D"],["SP275","uKBYCFEQxqCZe9e8E%2BYZ8g%3D%3D"],["SP276","MZnvofr%2BRCds16VpouGwFQ%3D%3D"],["SP277","P%2Fn%2BIZeDjAjVcuLUQX1VIA%3D%3D"],["SP278","pM0j2Yr7lKDGTDc1Yqb9aA%3D%3D"],["SP279","%2FuYQqn1%2FpsUmP8Xu62xvOQ%3D%3D"],["SP280","JeC%2B4pQYVPWQKLF7dQ1Y%2Bw%3D%3D"],["SP281","GqqMF2vd3cIa1kPTYVKvwQ%3D%3D"],["SP282","Xr1qSxrJ9Ycre1OLveF%2F7Q%3D%3D"],["SP283","1RjKoZKJcfgHGWdPl5n7tw%3D%3D"],["SP284","WYAe7acXUz90jY4hZdOLsA%3D%3D"],["SP285","Pu8sUkMhaWn7OWUKXiFGkg%3D%3D"],["SP286","t5WXyIBocmalrk4ALo%2BXVQ%3D%3D"],["SP287","8jsctkC5RxmoGsPL3FhTqA%3D%3D"],["SP288","1Er26O%2FW07MZdJC8sL%2BQvQ%3D%3D"],["SP289","Lcm2bQDmN4zPxCBe3nTMOw%3D%3D"],["SP290","HYPHlaVRKjmBUfOqsgZ1ng%3D%3D"],["SP291","52%2FA2aU5kKaQqi26Siw4QQ%3D%3D"],["SP292","uw1fay%2Bi0kfswKzBPAy73Q%3D%3D"],["SP293","UIbV0iB4rp6PyaykRZMWqA%3D%3D"],["SP294","CCgXR3pUmBmZUa6%2Fxg%2BsBQ%3D%3D"],["SP295","z4ZESRN%2FWqs7ZFql1lFAQw%3D%3D"],["SP296","c8svJicWKVj4EYGrGdUn2w%3D%3D"],["SP297","oLQNifqwnm9c%2BsFnXHd3%2Fg%3D%3D"],["SP298","nSsXRhM3RWJIJcZ336v5MA%3D%3D"],["SP299","aC8l%2FKzsLrrUybDedKEn0Q%3D%3D"],["SP300","JkNyfRW4yKdFMRLFOSfswQ%3D%3D"],["SP301","YTDvI9xVxreTnSQyM24wzQ%3D%3D"],["SP302","T4eocMwY9te4aXfQ8%2BOJ3g%3D%3D"],["SP303","g5Ffr0R2oq%2BeviuGJV4dYg%3D%3D"],["SP304","Xzr7kFG5QNjxeEyjE%2BocOw%3D%3D"],["SP305","ExtJwkkJUKK778BZtk%2BcuQ%3D%3D"],["SP306","vB4AlExwTieV7k72dtyJMg%3D%3D"],["SP307","5seqEiko75SUokpmGa2KAg%3D%3D"],["SP308","PACl0M58HzkLcIBp2xR6Cw%3D%3D"],["SP309","W1ewNtvKvNo4FyHmje67Hw%3D%3D"],["SP310","Mzu1WUsVyZdvf6G6Tw8tPQ%3D%3D"],["SP311","98IhL5qPgVo4K7rlm06C4Q%3D%3D"],["SP312","l%2BPAWGd%2Bx%2BdX595fVr8zsQ%3D%3D"],["SP313","dSFhXUaIwd3ynPG0WP%2BE8Q%3D%3D"],["SP314","ymNKRyxFgcn%2FHHss%2F7Un1w%3D%3D"],["SP315","O84sN51gJlrk2IA55fjM6g%3D%3D"],["SP316","FAonAtVtmIpCBLRfyPSvZw%3D%3D"],["SP317","MeM2HqVVZhJ89Knck1HT0w%3D%3D"],["SP318","T0G00bsqyvCXSv8M7VyBHg%3D%3D"],["SP319","xfkSjr%2FoLi0SfN9JJYQQdA%3D%3D"],["SP320","ETlUt3U7loZq5EuIF5gt5A%3D%3D"],["SP321","ttbmfIFOZ7rfDHT%2FEbDgWg%3D%3D"],["SP322","TzFbDmKGTMXiMlQVkpvXjA%3D%3D"],["SP323","sM5b8ZHWWeA7qfqsZA%2F%2BIA%3D%3D"],["SP324","FqRRozXsFu4SJUUIxySqkg%3D%3D"],["SP325","hcgZIgaRRrBTHp7aMM9T0Q%3D%3D"],["SP326","1Ba45BIwto46Num9R5Zc0w%3D%3D"],["SP327","DMe7acdLx3DSlzUPdpbWoQ%3D%3D"],["SP328","qqA3XwdBvi7N2%2FklRKGVRg%3D%3D"],["SP329","N00U3hkLW57fDO31eoG1Sg%3D%3D"],["SP330","qZI%2Bytndq70xYQYM%2B9sYWg%3D%3D"],["SP331","TkCnpEPMSqmp83jUVkhGpg%3D%3D"],["SP332","DZTtgh%2Fu5HqKvmTvfMA%2Bag%3D%3D"],["SP333","I%2FFEQTlxehs3pO0l5q9HYg%3D%3D"],["SP334","z%2FncnstM7BcL9DbjrLbbpA%3D%3D"],["SP335","ajF0FQOmjUwoLf9oQxjpwA%3D%3D"],["SP336","YPaozWjqph%2BbuvCe7iMhTQ%3D%3D"],["SP337","HhluVYwHoEOkoqxCBKRgIw%3D%3D"],["SP338","KABxWshgKYT0y6yuuz59yQ%3D%3D"],["SP339","fsx8h4SWkPuJsUwyDWyxSQ%3D%3D"],["SP340","5Q7qiAuMKraFNvC%2BWoNEyg%3D%3D"],["SP341","F0jehk2j857iAr24IDe7ag%3D%3D"],["SP342","MYpRsvK43uDhjJYljtpoRw%3D%3D"],["SP343","D1XB1f3MxN9Fszolat0Jkw%3D%3D"],["SP344","AQxsXOWiBbl3U0LoeFXTeA%3D%3D"],["SP345","5PxybfCI1oi89j6e0djQYQ%3D%3D"],["SP346","BTDqH%2F4NJ5XCq1WulM2Yww%3D%3D"],["SP347","uW9OiYwaaiX23TiUNLu0fg%3D%3D"],["SP348","x%2BjqW%2BQgIUfV40TG2mwQHA%3D%3D"],["SP349","oAs0TDtpgQerjW7Jw7Znww%3D%3D"],["SP350","3kWTVFWonFT9CIG5eIa4Cw%3D%3D"],["SP351","VcnC1C5HYYQb4v2AxK%2FZ8A%3D%3D"],["SP352","%2FAlLmomngo3IocJzMlNt4w%3D%3D"],["SP353","QPqCM5V7MbdhUx9TxZ4e6g%3D%3D"],["SP354","ShcQKlD%2BVLnxHe4AZk5MXQ%3D%3D"],["SP355","vEbdGHPR%2BkGOCjI4nXgAlA%3D%3D"],["SP356","nONHzeRWjrgLzShpZtP1fA%3D%3D"],["SP357","cQa2aF1Lo1I0SZ1E9LG7Gw%3D%3D"],["SP358","cmfEgRrCb5fee4tok5CBUQ%3D%3D"],["SP359","gPVGY9aVev%2B4RH6nZOIZ9Q%3D%3D"],["SP360","RIAgnFxWO2huc1734P3rKw%3D%3D"],["SP361","7gciDduRZZ8ZWAJqV%2FaxGA%3D%3D"],["SP362","gmJwqIo6qII6Hnd3QASCYg%3D%3D"],["SP363","Q4bmJzoz0RicVzj7%2FWlyWg%3D%3D"],["SP364","J6MUlRcEWAsEQZ7%2FIf8FpQ%3D%3D"],["SP365","NVxyNYXraov1uY9IKQf%2FSA%3D%3D"],["SP366","OdY5GdM1POBBPYIOPn%2Ftng%3D%3D"],["SP367","wXo9JGlQZnhiKV7M819oog%3D%3D"],["SP368","8vsm5OUWixuzNF8fIu3TOA%3D%3D"],["SP369","CvSIS4hGoSICaGit8wVP%2Fg%3D%3D"],["SP370","bzofPRvSYcjAB0Mr8PXSZg%3D%3D"],["SP371","BEfs79s0u18WTI5sFh4mIg%3D%3D"],["SP372","lmz7OyBOsj31ml3Z7b%2B2ow%3D%3D"],["SP373","QXsa3WEHPq287Z530pMykw%3D%3D"],["SP374","zfY9uVNL3EhO4m%2BMRK%2Fndg%3D%3D"],["SP375","v%2BxUq%2BfSbOVCsob0%2Fm9img%3D%3D"],["SP376","YPp73o8B014om6BkQ7zVCg%3D%3D"],["SP377","faLOR3x7SMMGscuu2sdxAA%3D%3D"],["SP378","yAD3dtC75bEiV6LM7EV5IQ%3D%3D"],["SP379","F5LBt934m%2FWpP7EJeckBhQ%3D%3D"],["SP380","uEQ0qi6huXSVgzWksnX2%2FA%3D%3D"],["SP381","uZkXV%2FC8xYKnMZbAV1cI3w%3D%3D"],["SP382","sqJKTYxsie5gnJoLDFaJvQ%3D%3D"],["SP383","W5n1i4GWjW9%2BG4Vnp6ld9A%3D%3D"],["SP384","naRVCuvTtVwz4MAy4pmFkA%3D%3D"],["SP385","%2Fy0jsCYkdXYSyh5xO8d%2Fdg%3D%3D"],["SP386","YTxUF%2BwiNOjbZDgnZk6NUA%3D%3D"],["SP387","z%2FOJaFj7y1O62gJsQNBcdA%3D%3D"],["SP388","MFQa%2BB4lCgDcwMvTHw9phA%3D%3D"],["SP389","Xl1O7tEN3iKGAhKr0Gguqw%3D%3D"],["SP390","k%2FKI3ojYs0RAnG3hVdXP7g%3D%3D"],["SP391","JFA10RZvHYMxLj6JpsCX6w%3D%3D"],["SP392","p%2BsTqu7bvPJxnG98AIWWJA%3D%3D"],["SP393","IxfxuOAv8jFC6Y8NGraxNg%3D%3D"],["SP394","Ymx%2F3h4QhsB5BvRvRPx6hA%3D%3D"],["SP395","PGqksj2VzuTT%2FWMd%2By8UEQ%3D%3D"],["SP396","uFbPLPGa6a7kIf4jwQd3MQ%3D%3D"],["SP397","RWVZkCmi9x7wwb%2BsQJms9w%3D%3D"],["SP398","XER%2BXd0bKqDPRTzYTejrFw%3D%3D"],["SP399","i80R5So9ajMfgK3IXmvP%2BQ%3D%3D"],["SP400","75g4gTWiFff7OnIVhzEyBQ%3D%3D"],["SP401","7j%2F7XErlkbsBSH7hKluyhQ%3D%3D"],["SP402","oW5BO9j%2FNvnOci86ewkfJA%3D%3D"],["SP403","%2BxCBaVcl%2Bb7XZl6gLmnVog%3D%3D"],["SP404","nKziUmdAx%2FaRqK%2FsDsnPsA%3D%3D"],["SP405","Nn7EeqN%2F%2FpKsg%2BE66c1Ivg%3D%3D"],["SP406","q1fT4Sml7XIMNVMeKwxG4w%3D%3D"],["SP407","pFdHHXuONJ5iIsHZVJI%2F7w%3D%3D"],["SP408","iSQEnwv5X7O2lcP7WEG3wQ%3D%3D"],["SP409","dFnsr%2BnLvMyMI%2BGPxQs%2BPQ%3D%3D"],["SP410","oW1ZWIgRZ7Ot6abdJFhLEQ%3D%3D"],["SP411","pYfe1GJ%2BVLPZqL2yfzl78A%3D%3D"],["SP412","%2Fb3o4fVRwzKmjZdbsStFNQ%3D%3D"],["SP413","hmL2B3GEWitg2qV0fRqJOg%3D%3D"],["SP414","OpNyj9XrO0zjq9ySDPn9Dw%3D%3D"],["SP415","o7iVo%2BN9eg6cGERIkgWYyQ%3D%3D"],["SP416","Vzb7gYpRMsQ3U8IXkCbKYg%3D%3D"],["SP417","13i1yQkbXn7wpVwALLDxtw%3D%3D"],["SP418","szsPq0FZP7feKX5XtOLHRA%3D%3D"],["SP419","1RiEdKjJMM0KXfMQYSnUTg%3D%3D"],["SP420","J3ajmmyQ8E0rYOLnSRquLw%3D%3D"],["SP421","KaHwM4RjlogWTmj1xKHKKw%3D%3D"],["SP422","fjxN6w%2FHhfQVROeV1x8RBw%3D%3D"],["SP423","uWqQx8eqn1sGSIW85Z8LDw%3D%3D"],["SP424","0FO8UkFjtUihZEJ4GL%2FPTg%3D%3D"],["SP425","PbslyEkwyevsQReaTtoz0Q%3D%3D"],["SP426","VzGX4o2x0TlkRiFHq8kvhg%3D%3D"],["SP427","bmEI09rBVHoRyQx96C94xA%3D%3D"],["SP428","0z%2FBSrw6YaYzouZXiideSg%3D%3D"],["SP429","%2FANmKz7iKqy6w%2FWplE5GWQ%3D%3D"],["SP430","mtNFBFkLhNu1TVR2%2B8YNTg%3D%3D"],["SP431","NgwE2EHScbTVx2Akb93arw%3D%3D"],["SP432","%2BADS%2Bp3CqmML4%2F1THZbkoQ%3D%3D"],["SP433","C7dTxYoTz1uILulWgqFrmA%3D%3D"],["SP434","01k4XxnMhGmeA113cZgm1Q%3D%3D"],["SP435","WBSrD6LFsfSKDxWBPfHCxA%3D%3D"],["SP436","wVWStElZ%2BJ6ya7LxJUCaVQ%3D%3D"],["SP437","pX1msA%2FlweDMhzc7g7CqHQ%3D%3D"],["SP438","CcJiV5U1l6orYUFmJ6tVGQ%3D%3D"],["SP439","AYP9EvkT5iaBdiEzz5FELA%3D%3D"],["SP440","D2nwSJ%2BOiXh20buap9gs%2FA%3D%3D"],["SP441","1tVybZ0mIMyp6Ekw%2FQzRHA%3D%3D"],["SP442","s41sC1%2BRyllu087Fa6zjWw%3D%3D"],["SP443","az3IId59%2BocTPNelbpi2OQ%3D%3D"],["SP444","xbmxuubuPtpBkaQKJk9Rjg%3D%3D"],["SP445","UxNTnnb6HqhfQTtE%2BxcIYQ%3D%3D"],["SP446","xoTL64%2BxWoZyDs5zpHPT6g%3D%3D"],["SP447","DYJampVY4nok5gA0PYErhQ%3D%3D"],["SP448","erBA10U34Ho0fq7LmmqkZQ%3D%3D"],["SP449","3WYZ0vjGxM6%2BkEXzw7wesw%3D%3D"],["SP450","XSYYo3yeb%2BBGlrXxxqP9fA%3D%3D"],["SP451","MY1SGWAeHc1PEg1VCr7%2BCw%3D%3D"],["SP452","fg2YRRiIWzg1zB3YJZLU4g%3D%3D"],["SP453","ZtkVld7%2F%2FEErWpyWdRTW1A%3D%3D"],["SP454","Ep31IcN0TcOAuGLnbDM%2B7g%3D%3D"],["SP455","u1mXh0GUDlyt2H5nD9h1Mg%3D%3D"],["SP456","BugfHhMY0saEUbL4Qwggtw%3D%3D"],["SP457","4t22zXylb6tLNhcZ4YDd7g%3D%3D"],["SP458","3yJj7q0%2B3K6tb1GOCMregQ%3D%3D"],["SP459","vsr3GuSDqK5D6oNkwdnE5g%3D%3D"],["SP460","631buuYfidKy7uyytihh3w%3D%3D"],["SP461","jCrn0rIbDy3KyYsjHPoMoQ%3D%3D"],["SP462","ly4wpGo7%2FRTVJDyvZeEx9A%3D%3D"],["SP463","u2d99gY2zJNCOZNJLrm05A%3D%3D"],["SP464","IO3mlqP6V%2B68FS3scDsb9w%3D%3D"],["SP465","QbEG%2FJNxvVLCmBQRl1B5VA%3D%3D"],["SP466","nh2bzJNz45uCF6wRvSyKog%3D%3D"],["SP467","27wM3SAT1kiVdSxUxxTjbg%3D%3D"],["SP468","kHAk%2Ft9sZHfAF9QSx75%2FGw%3D%3D"],["SP469","YR06aUcw%2B%2Bn9U5hSNn%2BmLQ%3D%3D"],["SP470","V%2FDiC54DyVEM1p3MS2mZww%3D%3D"],["SP471","N%2FB2e9%2F9oLIqhUk%2FkoGNUg%3D%3D"],["SP472","39Hs7VDyVXzW0xKtBI03Sw%3D%3D"],["SP473","snXXFHwP7N6V9yoyUoawvA%3D%3D"],["SP474","lCQw4FNwzuwyYFnnrbTJeQ%3D%3D"],["SP475","84rGreIOsumhBTDAzopoUw%3D%3D"],["SP476","rAZgRwE31jWwwb%2BhKdmmwg%3D%3D"],["SP477","WOqmEFLmi0fM3HflxKhcWA%3D%3D"],["SP478","OswWh%2B%2BqCs2DDp7Z2mdg5w%3D%3D"],["SP479","VKKJqZ9eT%2FjMU63ppcjcDA%3D%3D"],["SP480","Zany3pfY5rOPod633HTKPg%3D%3D"],["SP481","GV3U3PPiwQOn1%2FlivSbKMw%3D%3D"],["SP482","OML8zwH2zh4lyIJb3pA%2F6Q%3D%3D"],["SP483","AB%2FTGwkzUuPM2Wmy8s1rHw%3D%3D"],["SP484","g1X3HkRAsCYC4NM7WZbYaQ%3D%3D"],["SP485","8vaHj9gH9Mz72fw2RAH7pA%3D%3D"],["SP486","jRa8H4HeRd02fNZ8PMiAew%3D%3D"],["SP487","vWA3x4i8OfasZtsVl23Cqg%3D%3D"],["SP488","a6hu43nAgqwao3KOxHFInw%3D%3D"],["SP489","uwIIGbLNFLBcsM%2BAtnclhQ%3D%3D"],["SP490","3qa5RSTtxGOAwkZDZIfWbw%3D%3D"],["SP491","3JwXPw%2BY6nqqdkJycdcYLw%3D%3D"],["SP492","batGXazDBY326igoNE3G%2FA%3D%3D"],["SP493","V6Pt8i9%2Buc%2FXUatr34hRAA%3D%3D"],["SP494","FzbftV3FH5p4ddGx23bKag%3D%3D"],["SP495","zKYXDokO%2FVfRXes9mcRHzw%3D%3D"],["SP496","oJvf9SFIJsgk0fCWs0qvzw%3D%3D"],["SP497","tibtPVozTbekFHkZGk6a9w%3D%3D"],["SP498","OlmE03Yy5EruEJNYIB7VAg%3D%3D"],["SP499","XNrYTQxUjjLGCa02zMht6w%3D%3D"],["SP500","KbQ1181c64alRTUDgRGDkA%3D%3D"],["SP501","hyFC%2FmxxoW3PHrTIFJKCNw%3D%3D"],["SP502","TsTG4eT9uh0Tfd%2FH7QLKQQ%3D%3D"],["SP503","Lb0QHXL5TYaKq%2FbvNu952g%3D%3D"],["SP504","C8NHH9DlqWosTXv0pHUdww%3D%3D"],["SP505","S55SXiTRmzW1jcrm7JxWIg%3D%3D"],["SP506","3UhDo9mLIwPls6qSME4SIg%3D%3D"],["SP507","HCouhT6auA3EBcA6P1ks2g%3D%3D"],["SP508","gvynqSyOnF1pAeyhuYnqMg%3D%3D"],["SP509","AIXhmjhzmhP%2BCxpJQ33ehA%3D%3D"],["SP510","BTVySy3YZU9eaM4pPpRoXw%3D%3D"],["SP511","56dUXouOHt%2FdDgSvfCRGAA%3D%3D"],["SP512","5mksW%2FT%2FdCco19MEO5xlHA%3D%3D"],["SP513","cXAecHYYExAM8Y2hzfrU%2Bw%3D%3D"],["SP514","SYfTjqQuUAxiBKUB6w61NA%3D%3D"],["SP515","CDXVP%2F9ndSOj6KG53dVB5w%3D%3D"],["SP516","b%2FXBoOkRgFzteRuqJ8RFVw%3D%3D"],["SP517","zgABcnLdy5oKw4A%2FMcCYdA%3D%3D"],["SP518","p4hYwZDGi1ifmU5yfiW5xQ%3D%3D"],["SP519","LJVIFIyOBQDSbZTtrI2ChA%3D%3D"],["SP520","vhhg5%2F4pEXkp5npYa%2BCY3Q%3D%3D"],["SP521","8NONko2XoT1L%2FQRFWY8Oig%3D%3D"],["SP522","E%2BWw0H68v5Q9f7NZAi4f9A%3D%3D"],["SP523","ByZWydOmWl1CNZYuZFhScA%3D%3D"],["SP524","MESjTkIED6DjrGQAojPscg%3D%3D"],["SP525","gCWQoAhLxlxmaIgI4i6yqA%3D%3D"],["SP526","H9tyqgbbi9ruUeosVdJ%2FKQ%3D%3D"],["SP527","BtQkHpqiXEWR8HMntRdbzQ%3D%3D"],["SP528","kgnzsEDieqyhwYv%2BTCMthg%3D%3D"],["SP529","%2F3ccUON14Es5cD5JrfvRZg%3D%3D"],["SP530","vH%2FOqKdaptAevF61ZJo8Qg%3D%3D"],["SP531","Ec3nS8AW%2FCSZu7YfX73IlA%3D%3D"],["SP532","25rd8dVv%2F7ihHhjDn11R5Q%3D%3D"],["SP533","YFtug00ArkKUuLdgsEwEgQ%3D%3D"],["SS1","eYOReIC7kH6FhEs5cMfwJw%3D%3D"],["SS2","Zq74Mlp0BN0d2tZ8I0Pv2w%3D%3D"],["SS3","lgdeb97zy%2F4etCagF2vnKA%3D%3D"],["SS4","iYH%2FAhglRrXCPcHErWJhew%3D%3D"],["SS5","NZCkwrgzpCaTslpaOjLrwg%3D%3D"],["SS6","aoDUsSh2%2BuL90jGR98hl%2Bw%3D%3D"],["SS7","E%2BSXhGsLkMyA2Lr4m5rPAg%3D%3D"],["SS8","wHGI7BCE5J%2FZUuh4yfzEuQ%3D%3D"],["SS9","5ymr7y0TGI4ziYo23TrQUw%3D%3D"],["SS10","iwHFklc%2B0bOJ6UZBJjMR5A%3D%3D"],["SS11","ghuRG1jVTSh7FW%2FFJJWJ3w%3D%3D"],["SS12","6UEPtuAmar0dm%2FY8bMDsZA%3D%3D"],["SS13","33wQd1JAKECG2YW8OXx8BA%3D%3D"],["SS14","HyRjSQBduSg4jWmSsy%2B0Yw%3D%3D"],["SS15","HJlB1RZ9UwHM9wmNN89Mqg%3D%3D"],["SS16","THzBdPJZPB2K9ze6QBvKuA%3D%3D"],["SS17","UZp0rBfdhnGw%2BjgVko9qew%3D%3D"],["SS18","7FLBUfwhGK6OjuvggUqVcA%3D%3D"],["SS19","xF7aLYoNBHWR0MPrEcqAOQ%3D%3D"],["SS20","4RFfM%2FGz0w%2BS7CivfQsC7A%3D%3D"],["SS21","KTcJDtTXOu65E%2F6MaSiq4Q%3D%3D"],["SS22","OkjNPhF2gJZs9OT4S34rSg%3D%3D"],["SS23","GDt2emlrNYXG188GTIJpSQ%3D%3D"],["SS24","VetFR80ewbZtt06DKMulsg%3D%3D"],["SS25","45hq0p9gGkdOsdZzlsSCtA%3D%3D"],["SS26","QixQpNtkQHunk9kerypqXA%3D%3D"],["SS27","y8Lvxk94YTR%2FyyCvHs5xSQ%3D%3D"],["SS28","poai95vLMz%2Fh8Afmcr9TuA%3D%3D"],["SS29","hyW%2FliF3Dt7NiN3%2B6nngJA%3D%3D"],["SS30","PGCoCU4K%2BbkpXgzsBZQ42Q%3D%3D"],["SS31","tXq2MUinr%2BsYbubB2I5Ykg%3D%3D"],["SS32","DM%2B%2FL9l1%2FrTQlERx0ej2fQ%3D%3D"],["SS33","STLICFuOlPCjCzBPOucgag%3D%3D"],["SS34","zCmxvwk3GVVCUMBfo3BFtg%3D%3D"],["SS35","jDyNPyQhBvBaDyDNOUczHg%3D%3D"],["SS36","DKcaJOo8h64qGWPcCYZ7LQ%3D%3D"],["SS37","Oaz2nIMPn7zdxX6zZIAs3A%3D%3D"],["SS38","%2BURdlyYCIs50ykPpjCKBMw%3D%3D"],["SS39","r1FFXKthWX%2BBDF6G0Ct8hw%3D%3D"],["SS40","zAbUQTZhCwKqX9WKsUtgkw%3D%3D"],["SS41","BGrIcl6eiDPPMe5bfXuCQw%3D%3D"],["SS42","aRcOrj7HqwzSq4zJhl9QmA%3D%3D"],["SS43","kpqmwmB2afRYjBp6SCmkFQ%3D%3D"],["SS44","JngtQuW0k0ScKcN%2BffWMQQ%3D%3D"],["SS45","4j19zNaPoaEm5dADyj%2BEpw%3D%3D"],["SS46","HuoC6A%2B0fXZa%2FP0jB9HaSA%3D%3D"],["SS47","2Yg1Pm6c8zvOO77Ji3s2%2BA%3D%3D"],["SS48","8ferwJUWU0mL1I2q2EMxMg%3D%3D"],["SS49","D88XrfJIV%2FDxnDJxasDl%2BA%3D%3D"],["SS50","6a7W%2BjG%2Bfoqsg2eZCyq6WQ%3D%3D"],["SS51","LZ0ADqczbOYKb05LAJXr9Q%3D%3D"],["SS52","2yep2Yf2cGWGjoXTno6U%2BQ%3D%3D"],["SS53","fPZLxz0DZh4lQlT1unDgWw%3D%3D"],["SS54","RqsECtKMSf3kGw0L9qNbpw%3D%3D"],["SS55","tUdMriM2DXY5ejQMdm%2BLvA%3D%3D"],["SS56","Tqlb5hOpP%2Bfb8QbDlF4zMw%3D%3D"],["SS57","6MbEr75DsrDbb6ZD%2FZS%2Fag%3D%3D"],["SS58","YeUg8VJjbIvBpUgb0FNsEQ%3D%3D"],["SS59","PwHMzHKGH69vhie2gLsdkw%3D%3D"],["SS60","44Gz19bK%2F9qCcW3pqnbQDg%3D%3D"],["SS61","N0Jki4vdcHJxUQcXCskUOA%3D%3D"],["SS62","aT61WhoCGMOROd6H2xxujQ%3D%3D"],["SS63","HxFihhSdAVuL6txcdplb4A%3D%3D"],["SS64","JKRpzbHe%2Fnc%2F7d0A8vg2xQ%3D%3D"],["SS65","xY702EvABysp5iZYf9r2VQ%3D%3D"],["SS66","0jtq4PrGbA0cIkVk780wQA%3D%3D"],["SS67","BygmFgRAUR7cBOeZuE8tHw%3D%3D"],["SS68","pDwrBk1TE4jfVHvXoOHcUA%3D%3D"],["SS69","EcpiJgNOHheDK%2FAlPXtkKA%3D%3D"],["SS70","sU%2F0nMrv%2F7W2YWEYFXLtJQ%3D%3D"],["SS71","8Jgi5Cfj041OsGQRLvJcKg%3D%3D"],["SS72","K5omNbXaI2KpFpAs2UPLTQ%3D%3D"],["SS73","GPsqsMzkdh%2FziRICqCOwAg%3D%3D"],["SS74","FCe%2BSPVVmYdG8esUphNzSA%3D%3D"],["SS75","ZWogSLNcU6XTe%2FPCvbcJbQ%3D%3D"],["SS76","ABj%2BDTHir5BOWMu%2FPn0fKA%3D%3D"],["SS77","s6%2FOrgSSU3s%2F7nJxy1yQqg%3D%3D"],["SS78","p0xpEk9IWpKLP8PfK%2FvWQQ%3D%3D"],["SS79","qqS1Tl5KMjssUYCeri9zNg%3D%3D"],["SS80","un1JqM1C73iqkxefjo%2FXzA%3D%3D"],["SS81","l8qhBFS%2FL4UGcM34LziMGw%3D%3D"],["SS82","aMyYdmqr1ysMDGayqXkw3w%3D%3D"],["SS83","c%2BFb%2FZ3pdx%2Fq6B6wGioXJA%3D%3D"],["SS84","JQr9gznXTxAxaDYktkpJUQ%3D%3D"],["SS85","18ByvXoMVVEX%2FM%2F3irqdsQ%3D%3D"],["SS86","uJo6DuS2FsEMZlm%2BAjSIcQ%3D%3D"],["SS87","AvFQDfyteu%2BBN7kwfC45xQ%3D%3D"],["SS88","yMM1sVSlq8o6O9eGMsm44Q%3D%3D"],["SS89","alJTP6QS9WEHGP9BKJNSoA%3D%3D"],["SS90","2HV%2FPu9mJmdn1435GQHtFg%3D%3D"],["SS91","NB2nNirmvmJTwDS%2B%2FY0n%2Bg%3D%3D"],["SS92","OiNatR9%2B50TwT7pNhLliSA%3D%3D"],["SS93","dCwryt8UHbdtAxJOgKeYdg%3D%3D"],["SS94","jSWZolZlTPl4t%2B9axR1Pog%3D%3D"],["SS95","TYS%2FTux0v0DezchHol572A%3D%3D"],["SS96","Q8aGeHAJrudqFBvj7YJHsA%3D%3D"],["SS97","4aVHEtP8OuwFPTTw5IELrw%3D%3D"],["SS98","pQK%2FSXMJnnL2r3K4wCxSCg%3D%3D"],["SS99","v5Rpxr2BfHTrdTk0TlOLQw%3D%3D"],["SS100","nqXR59A%2FZvRbHEekpl5zgg%3D%3D"],["SS101","0Uhd8208lKE78nQiSEMKMQ%3D%3D"],["SS102","URGYjwNigvOARildBc%2BcXw%3D%3D"],["SS103","rll%2BfmQCSmA2GxdCTwDhmw%3D%3D"],["SS104","Q5%2Fb3cGBZCJ3AmRQE9Obcg%3D%3D"],["SS105","muJvtoMewzkLxx2p5F3lZQ%3D%3D"],["SS106","JVx3FLz7ByTfDPJ9VjmMFQ%3D%3D"],["SS107","eBfx0F8dUfBVm%2FmarW3LjQ%3D%3D"],["SS108","DPz4zlUBr4%2BQffKcqoFyKw%3D%3D"],["SS109","FpUmf8qJWsItBOtiNraxLw%3D%3D"],["SS110","5rAdAWOU7daUBBdRx3lMnA%3D%3D"],["SS111","hzWOWuWTB0mWXx9XTdms9Q%3D%3D"],["SS112","%2BNvnXrzRH01dL%2Bnrwbb3gQ%3D%3D"],["SS113","J2LvFx2YbS%2FQLQerU1s%2FGw%3D%3D"],["SS114","Nv%2F%2FVzwEoPv%2BAan4HPV1QQ%3D%3D"],["SS115","LqXKqNqzlbihW3qMIUUYvg%3D%3D"],["SS116","yH4e32GmssmhObXCVpMgXQ%3D%3D"],["SS117","W1AYLPbcME7Y2fG%2FIanFjw%3D%3D"],["SS118","AmOv4mHZm%2FGlnq5vg5vG0w%3D%3D"],["SS119","cpGx4C7I61ln4QMO3oluUw%3D%3D"],["SS120","gId%2Ff3cPO70e87ehDKnm1Q%3D%3D"],["SS121","BA5m4fQ2mPzTuJGODDezbw%3D%3D"],["SS122","abkmIgnHVmDSwK1Wj1Xp1A%3D%3D"],["SS123","pITtMrk1DK2S1yBPrZGKzQ%3D%3D"],["SS124","rvP%2BESSxYztygHN%2FOIxqrQ%3D%3D"],["SS125","Z86LUAgd2J4%2Fu%2FDlkgqrJg%3D%3D"],["SS126","XYQWMe37U7yyeUxIUdiTDg%3D%3D"],["SS127","7O2dhOGsK2n4ireIZ%2F%2B1Ow%3D%3D"],["SS128","nxESBHQLvPNoeYQw5gydTg%3D%3D"],["SS129","CryROWnMG22FwaGqEoUj3A%3D%3D"],["SS130","GtyBFDNj3%2Bf7rOTAXBqwQw%3D%3D"],["SS131","Wax65Y1HUz93n9plf0GBSg%3D%3D"],["SS132","Ps%2FyDRg6jbOB23jCwh1YtQ%3D%3D"],["SS133","lsl1Vn0lNf0THrpjE6LgRw%3D%3D"],["SS134","sYx4OVLFj%2FA9a6eESLkHtg%3D%3D"],["SS135","qJr8LyxesYn5D3w7krY2vQ%3D%3D"],["SS136","rYr79h7RtwmiHMRGK4u2Bg%3D%3D"],["SS137","Ttgw%2B5RTEDp3yzCKJi561Q%3D%3D"],["SS138","Tq%2FmMWGxbbvhRoJ9IjBZxA%3D%3D"],["SS139","5auYgYwBpxd3bkpOSNs62w%3D%3D"],["SS140","%2F1sTu2z9J%2FLGTq9M4bCP0g%3D%3D"],["SS141","Q%2FtumLP0EQztN7hi0K3P2g%3D%3D"],["SS142","JUNaqOfPivydmaHwLcTKeA%3D%3D"],["SS143","KdrPA5%2BTajV9LEEloBLfJw%3D%3D"],["SS144","woy5xHbNPBnXhw8eb6eDMQ%3D%3D"]];
 
-        function setLoading(show) {
-            document.getElementById('loadingTip').style.display = show ? 'block' : 'none'
-        }
+/* =========================================================================
+ *  托辊数据监测（单文件版）
+ *  改动说明：
+ *   1) 请求全部加 AbortController 超时，任何失败都落到「请求失败」状态并显式提示
+ *   2) 逐台错峰轮转 + 限并发，打开文件夹时该组设备立刻插队刷新
+ *   3) 行节点只在视图切换时创建，数据变化只改 textContent，别名输入不再被打断
+ *   4) 新增文件夹分组（新建/重命名/删除/移动/批量移动），分组后主界面不再重复出现
+ *   5) 搜索支持别名、设备名、文件夹名与状态关键字
+ *  Token 依旧按原样明文保存在前端（按你的要求保留）。
+ * ========================================================================= */
 
-        async function fetchAllDevice() {
-            if (isRefreshing) return
-            isRefreshing = true
-            setLoading(true)
-            round++
-            for (let i = 0; i < deviceList.length; i++) {
-                const dev = deviceList[i];
-                // 和APP逻辑：离线设备5轮才校验一次，减少请求
-                if(!dev.online && dev.lastCheckRound >=0 && (round - dev.lastCheckRound) <5){
-                    continue;
-                }
-                await getOneDeviceData(dev, i);
-            }
-            isRefreshing = false
-            setLoading(false)
-            renderDeviceList()
-            checkWarnBanner()
-        }
+/* ------------------------- 设备台账（由 token清单.csv 生成） ------------------------- */
+const TOKEN_HEAD = 'version=2018-10-31&res=products%2Fth0Bcjow5r%2Fdevices%2F';
+const TOKEN_TAIL = '&et=1888841802&method=md5&sign=';
+const PRODUCT_ID = 'th0Bcjow5r';
 
-        // 【修复BUG】请求头大写 Authorization，串行两个请求，和APP逻辑完全一样
-        function getOneDeviceData(dev, idx) {
-            return new Promise(async resolve => {
-                let online = false;
-                const prevOnline = dev.online;
-                // 1.设备详情，判断在线状态
-                try{
-                    const detailRes = await fetch(`https://iot-api.heclouds.com/device/detail?product_id=${dev.productId}&device_name=${dev.deviceName}`,{
-                        method:"GET",
-                        headers:{
-                            "Authorization": dev.token
-                        }
-                    });
-                    const detailJson = await detailRes.json();
-                    if(detailJson.code ===0 && detailJson.data){
-                        online = detailJson.data.status === 1;
-                    }
-                }catch(e){
-                    online = false;
-                }
 
-                let ADC1=null,ADC2=null,ADC3=null,ADC4=null,ADC5=null;
-                // 在线才拉取物模型
-                if(online){
-                    try{
-                        const propRes = await fetch(`https://iot-api.heclouds.com/thingmodel/query-device-property?product_id=${dev.productId}&device_name=${dev.deviceName}`,{
-                            method:"GET",
-                            headers:{
-                                "Authorization": dev.token
-                            }
-                        });
-                        const propJson = await propRes.json();
-                        if(propJson.code ===0 && Array.isArray(propJson.data)){
-                            propJson.data.forEach(it=>{
-                                if(it.identifier === "ADC1") ADC1 = it.value!==null ? Number(it.value):null;
-                                if(it.identifier === "ADC2") ADC2 = it.value!==null ? Number(it.value):null;
-                                if(it.identifier === "ADC3") ADC3 = it.value!==null ? Number(it.value):null;
-                                if(it.identifier === "ADC4") ADC4 = it.value!==null ? Number(it.value):null;
-                                if(it.identifier === "ADC5") ADC5 = it.value!==null ? Number(it.value):null;
-                            })
-                        }
-                    }catch(e){}
-                }
+/* ------------------------- 配置 ------------------------- */
+const CFG = {
+  timeout: 8000,        // 单请求超时(ms)
+  concurrency: 10,      // 同时在飞的请求数
+  tickMs: 600,          // 调度心跳
+  throughput: 18,       // 每秒最多刷新多少台（吞吐预算，决定全量扫描周期）
+  minBaseInterval: 30000,
+  minViewInterval: 2500,
+  api: 'https://iot-api.heclouds.com'
+};
 
-                //回写数据
-                const item = deviceList[idx];
-                item.online = online;
-                item.lastCheckRound = round;
-                item.ADC1 = ADC1;
-                item.ADC2 = ADC2;
-                item.ADC3 = ADC3;
-                item.ADC4 = ADC4;
-                item.ADC5 = ADC5;
-                item.isWarn = checkWarn(item);
+const K_ALIAS = 'device_alias_map';        // 兼容旧版 key
+const K_TH = 'global_threshold';           // 兼容旧版 key
+const K_FOLDER = 'device_folder_map_v1';
 
-                resolve();
-            })
-        }
+const DEFAULT_TH = { globalUpper1: 120, globalLower1: -50, globalUpper2: 1000, globalLower2: 0 };
 
-        // 报警判断逻辑 和APP保持一致
-        function checkWarn(d) {
-            if(!d.online || d.ADC1===null || d.ADC2===null) return false;
-            const tempWarn = d.ADC1 > globalUpper1 || d.ADC1 < globalLower1
-            const speedWarn = d.ADC2 > globalUpper2 || d.ADC2 < globalLower2
-            return tempWarn || speedWarn
-        }
+/* ------------------------- 状态 ------------------------- */
+const DEVICES = RAW.map(([name, sign]) => ({
+  name, token: TOKEN_HEAD + name + TOKEN_TAIL + sign,
+  alias: '', folder: null,
+  status: 'unknown',            // unknown | online | offline | error
+  v: [null, null, null, null, null],
+  isWarn: false, err: '', lastUpdate: 0, checkedAt: 0,
+  busy: false, nextDue: 0
+}));
+const devMap = new Map(DEVICES.map(d => [d.name, d]));
 
-        function saveGlobalThreshold() {
-            const u1 = document.getElementById('u1').value.trim()
-            const l1 = document.getElementById('l1').value.trim()
-            const u2 = document.getElementById('u2').value.trim()
-            const l2 = document.getElementById('l2').value.trim()
+let folders = [];                  // [{id, name}]
+const folderNames = new Map();     // id -> name
+let currentFolder = null;
+let thresholds = { ...DEFAULT_TH };
+let searchKW = '';
+let selected = new Set();
+let visibleList = [];
+let visibleNames = new Set();
+let viewIntervalMs = 2500;
+let baseIntervalMs = 40000;
+let stats = { total: 0, online: 0, offline: 0, error: 0, unknown: 0, warn: 0, checked: 0 };
 
-            if (u1) globalUpper1 = Number(u1)
-            if (l1) globalLower1 = Number(l1)
-            if (u2) globalUpper2 = Number(u2)
-            if (l2) globalLower2 = Number(l2)
+/* ------------------------- DOM 引用 ------------------------- */
+const $ = id => document.getElementById(id);
+const listBody = $('listBody'), foldersCard = $('foldersCard'), viewHead = $('viewHead');
+const searchInput = $('searchInput'), searchClear = $('searchClear');
+const chkAll = $('chkAll'), bulkBar = $('bulkBar'), bulkCount = $('bulkCount'), bulkRemove = $('bulkRemove');
+const noticeBox = $('notice'), toastEl = $('toast');
+const rowRefs = new Map();         // name -> {el, input, cells, stO, stW, _o, _w}
+const folderMetaEls = new Map();   // fid -> 元素
+const folderStatEls = new Map();   // fid -> {t,on,w}
 
-            saveThresholdToStorage();
+/* ------------------------- 工具 ------------------------- */
+/* 内联 SVG 图标：不依赖系统 emoji 字体（部分环境 emoji 会渲染成方块） */
+const ICO = {
+  folder: (sz = 15, c = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M3 7.5A2 2 0 0 1 5 5.5h3.7a2 2 0 0 1 1.6.8l.8 1.2H19a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`,
+  pencil: (sz = 14, c = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>`,
+  trash: (sz = 14, c = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M4 7h16"/><path d="M9 6.5V4.5h6v2"/><path d="M6.5 7l1 12.5h9L17.5 7"/></svg>`,
+  plus: (sz = 15, c = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M12 5v14M5 12h14"/></svg>`,
+  undo: (sz = 15, c = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M9 14l-5-5 5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>`,
+  alert: (sz = 16, c = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="M12 3.8l9.4 16.2H2.6z"/><path d="M12 10v4.4"/><path d="M12 17.3h.01"/></svg>`
+};
 
-            document.getElementById('u1').value = ''
-            document.getElementById('l1').value = ''
-            document.getElementById('u2').value = ''
-            document.getElementById('l2').value = ''
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = v => (v === null || v === undefined) ? '—' : (Number.isInteger(v) ? String(v) : v.toFixed(1));
+const pad2 = n => String(n).padStart(2, '0');
+const timeStr = ts => { const d = new Date(ts); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
+const nkey = s => s.replace(/\d+/g, m => m.padStart(5, '0'));
 
-            refreshThresholdUI()
-            deviceList.forEach((d, i) => {
-                deviceList[i].isWarn = checkWarn(d)
-            })
-            renderDeviceList()
-            checkWarnBanner()
-            alert('✅ 全局阈值已保存（浏览器本地已持久化）')
-        }
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+}
 
-        function refreshThresholdUI() {
-            document.getElementById('globalUpper1').innerText = globalUpper1
-            document.getElementById('globalLower1').innerText = globalLower1
-            document.getElementById('globalUpper2').innerText = globalUpper2
-            document.getElementById('globalLower2').innerText = globalLower2
-        }
+/* ------------------------- 本地持久化 ------------------------- */
+function loadStorage() {
+  let aliasMap = {}, th = {}, fdata = {};
+  try { aliasMap = JSON.parse(localStorage.getItem(K_ALIAS) || '{}') || {}; } catch (e) { aliasMap = {}; }
+  try { th = JSON.parse(localStorage.getItem(K_TH) || '{}') || {}; } catch (e) { th = {}; }
+  try { fdata = JSON.parse(localStorage.getItem(K_FOLDER) || '{}') || {}; } catch (e) { fdata = {}; }
 
-        // 修改别名，立刻保存到localStorage
-        function updateAlias(index, value) {
-            deviceList[index].alias = value
-            saveOneAlias(deviceList[index].deviceName, value);
-        }
+  thresholds = { ...DEFAULT_TH, ...th };
+  for (const k of Object.keys(DEFAULT_TH)) if (!Number.isFinite(Number(thresholds[k]))) thresholds[k] = DEFAULT_TH[k];
+  for (const k of Object.keys(DEFAULT_TH)) thresholds[k] = Number(thresholds[k]);
 
-        // =========搜索逻辑 和APP对齐========
-        function getFilteredList(){
-            const kwRaw = document.getElementById("searchInput").value;
-            const kw = kwRaw.trim().toLowerCase();
-            if(!kw){
-                return deviceList;
-            }
-            if(kw === "在线"){
-                return deviceList.filter(d=>d.online===true);
-            }
-            if(kw === "离线"){
-                return deviceList.filter(d=>d.online===false);
-            }
-            if(kw === "报警" || kw === "超限"){
-                return deviceList.filter(d=>d.isWarn===true);
-            }
-            return deviceList.filter(item=>{
-                const alias = (item.alias||"").toLowerCase();
-                const devName = (item.deviceName||"").toLowerCase();
-                return alias.includes(kw) || devName.includes(kw);
-            })
-        }
+  folders = Array.isArray(fdata.folders) ? fdata.folders.filter(f => f && f.id && typeof f.name === 'string') : [];
+  folders.forEach(f => folderNames.set(f.id, f.name));
+  const assign = fdata.assign || {};
 
-        function handleSearch(){
-            const val = document.getElementById("searchInput").value;
-            document.getElementById("searchClear").style.display = val.length>0 ? "block":"none";
-            renderDeviceList();
-        }
-        function clearSearch(){
-            document.getElementById("searchInput").value = "";
-            document.getElementById("searchClear").style.display = "none";
-            renderDeviceList();
-        }
+  DEVICES.forEach(d => {
+    d.alias = typeof aliasMap[d.name] === 'string' ? aliasMap[d.name] : '';
+    d.folder = folderNames.has(assign[d.name]) ? assign[d.name] : null;
+  });
+}
 
-        // 渲染列表 + 统计数字
-        function renderDeviceList() {
-            const body = document.getElementById('deviceListBody')
-            const filtered = getFilteredList();
+function saveFolders() {
+  const assign = {};
+  DEVICES.forEach(d => { if (d.folder) assign[d.name] = d.folder; });
+  try { localStorage.setItem(K_FOLDER, JSON.stringify({ folders, assign })); } catch (e) { toast('本地存储写入失败'); }
+}
 
-            //计算统计【统计永远全部设备，不受搜索过滤】
-            const totalCount = deviceList.length;
-            const onlineCount = deviceList.filter(d=>d.online).length;
-            const offlineCount = deviceList.filter(d=>!d.online).length;
-            const warnCount = deviceList.filter(d=>d.isWarn).length;
+let aliasTimer = 0;
+function saveAliasSoon() {
+  clearTimeout(aliasTimer);
+  aliasTimer = setTimeout(() => {
+    const map = {};
+    DEVICES.forEach(d => { if (d.alias) map[d.name] = d.alias; });
+    try { localStorage.setItem(K_ALIAS, JSON.stringify(map)); } catch (e) {}
+  }, 300);
+}
 
-            document.querySelector(".stat-card .stat-item:nth-child(1) .stat-val").innerText = totalCount;
-            document.querySelector(".stat-card .stat-item:nth-child(2) .stat-val").innerText = onlineCount;
-            document.querySelector(".stat-card .stat-item:nth-child(3) .stat-val").innerText = offlineCount;
-            document.querySelector(".stat-card .stat-item:nth-child(4) .stat-val").innerText = warnCount;
+function saveThreshold() {
+  try { localStorage.setItem(K_TH, JSON.stringify(thresholds)); } catch (e) {}
+}
 
-            let html = '';
-            if(filtered.length ===0){
-                html += `<div class="empty-tip">未匹配到设备</div>`
-            }else{
-                filtered.forEach((item) => {
-                    const warnClass = item.isWarn ? 'warn' : ''
-                    const onlineText = item.online ? '✅ 在线' : '❌ 离线'
-                    const onlineColor = item.online ? '#27ae60' : '#e74c3c'
-                    const warnText = item.isWarn ? '⚠️ 超限' : '✅ 正常'
-                    const warnColor = item.isWarn ? '#e74c3c' : '#27ae60'
-                    const f = (v)=> v===null?"—":v;
-                    const realIdx = deviceList.findIndex(d=>d.deviceName === item.deviceName);
+/* ------------------------- 阈值 ------------------------- */
+function checkWarn(d) {
+  if (d.status !== 'online') return false;
+  const t = d.v[0], s = d.v[1];
+  const tw = t !== null && (t > thresholds.globalUpper1 || t < thresholds.globalLower1);
+  const sw = s !== null && (s > thresholds.globalUpper2 || s < thresholds.globalLower2);
+  return tw || sw;
+}
 
-                    html += `
-                    <div class="table-row ${warnClass}">
-                        <div class="cell dev-name">
-                            <input class="alias-input" value="${item.alias}" oninput="updateAlias(${realIdx}, this.value)" />
-                            <span class="platform-name">(${item.deviceName})</span>
-                        </div>
-                        <div class="cell">${f(item.ADC1)}</div>
-                        <div class="cell">${f(item.ADC2)}</div>
-                        <div class="cell">${f(item.ADC3)}</div>
-                        <div class="cell">${f(item.ADC4)}</div>
-                        <div class="cell">${f(item.ADC5)}</div>
-                        <div class="cell status" style="color:${onlineColor}">${onlineText}</div>
-                        <div class="cell status" style="color:${warnColor}">${warnText}</div>
-                    </div>`
-                })
-            }
-            body.innerHTML = html
-        }
+/* ------------------------- 接口请求（超时 + 错误可见） ------------------------- */
+async function apiGet(path, token) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), CFG.timeout);
+  try {
+    const res = await fetch(CFG.api + path, { method: 'GET', headers: { Authorization: token }, signal: ctrl.signal });
+    if (!res.ok) return { ok: false, msg: `HTTP ${res.status}` };
+    const j = await res.json();
+    if (j.code !== 0) return { ok: false, msg: `code ${j.code}${j.msg ? ' · ' + j.msg : ''}`, code: j.code };
+    return { ok: true, data: j.data };
+  } catch (e) {
+    return { ok: false, msg: e && e.name === 'AbortError' ? `请求超时(${CFG.timeout / 1000}s)` : '网络/跨域失败' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-        function checkWarnBanner() {
-            const hasWarn = deviceList.some(d => d.isWarn)
-            document.getElementById('warnBanner').style.display = hasWarn ? 'block' : 'none'
-        }
+const ST_TEXT = { 0: '未激活', 1: '在线', 2: '离线', 3: '已禁用' };
+const statusText = code => ST_TEXT[code] || (code === null || code === undefined ? '未知' : `状态码 ${code}`);
 
-        function refreshAll() {
-            fetchAllDevice()
-        }
-    </script>
+const IDX = { ADC1: 0, ADC2: 1, ADC3: 2, ADC4: 3, ADC5: 4 };
+
+function markError(d, msg) {
+  d.status = 'error'; d.err = msg; d.v = [null, null, null, null, null];
+  d.isWarn = false; d.checkedAt = Date.now();
+}
+
+async function loadDevice(d) {
+  const qs = `product_id=${PRODUCT_ID}&device_name=${encodeURIComponent(d.name)}`;
+
+  const detail = await apiGet(`/device/detail?${qs}`, d.token);
+  if (!detail.ok) { markError(d, detail.msg); return; }
+
+  const rawSt = detail.data ? detail.data.status : null;
+  d.raw = rawSt;
+  const online = rawSt === 1;
+  if (!online) {
+    d.status = 'offline'; d.err = ''; d.v = [null, null, null, null, null]; d.isWarn = false;
+    d.checkedAt = Date.now();
+    return;   // 保留 d.lastUpdate = 最后一次成功拿到数据的时间
+  }
+
+  const prop = await apiGet(`/thingmodel/query-device-property?${qs}`, d.token);
+  if (!prop.ok) { markError(d, prop.msg); return; }
+
+  const vals = [null, null, null, null, null];
+  if (Array.isArray(prop.data)) {
+    for (const it of prop.data) {
+      const i = IDX[it.identifier];
+      if (i === undefined) continue;
+      const raw = it.value;
+      if (raw === null || raw === undefined || raw === '') continue;
+      const n = Number(raw);
+      if (Number.isFinite(n)) vals[i] = n;
+    }
+  }
+  d.v = vals; d.status = 'online'; d.err = ''; d.isWarn = checkWarn(d);
+  d.lastUpdate = Date.now(); d.checkedAt = Date.now();
+}
+
+/* ------------------------- 调度：错峰轮转 + 优先级插队 ------------------------- */
+let inFlight = 0, pumping = false;
+let pendingRows = new Set();
+let flushRaf = 0;
+
+function isInView(d) { return currentFolder ? d.folder === currentFolder : !d.folder; }
+
+function prio(d) {
+  let p = isInView(d) ? 100 : 0;
+  if (searchKW && visibleNames.has(d.name)) p += 80;
+  if (d.status === 'unknown') p += 60;
+  if (d.isWarn) p += 50;
+  if (d.status === 'online') p += 30;
+  else if (d.status === 'error') p += 20;
+  else if (d.status === 'offline') p += 5;
+  return p;
+}
+
+function intervalFor(d) {
+  if (isInView(d)) return viewIntervalMs;
+  const base = baseIntervalMs;
+  if (d.isWarn) return Math.max(5000, base / 3);
+  if (d.status === 'offline' || d.status === 'error') return base * 2;
+  return base;
+}
+
+function pickNext() {
+  const now = Date.now();
+  let best = null, bestP = -1, bestDue = Infinity;
+  for (const d of DEVICES) {
+    if (d.busy || d.nextDue > now) continue;
+    const p = prio(d);
+    if (p > bestP || (p === bestP && d.nextDue < bestDue)) { best = d; bestP = p; bestDue = d.nextDue; }
+  }
+  return best;
+}
+
+function pump() {
+  if (pumping) return;
+  pumping = true;
+  try {
+    while (inFlight < CFG.concurrency) {
+      const d = pickNext();
+      if (!d) break;
+      inFlight++;
+      d.busy = true;
+      d.nextDue = Date.now() + intervalFor(d);
+      loadDevice(d)
+        .catch(() => markError(d, '内部异常'))
+        .finally(() => {
+          d.busy = false; inFlight--;
+          pendingRows.add(d);
+          scheduleFlush();
+          pump();          // 空出槽位后立刻补下一台
+        });
+    }
+  } finally {
+    pumping = false;
+  }
+}
+
+function tick() {
+  if (!document.hidden) pump();
+  setTimeout(tick, CFG.tickMs);
+}
+
+function scheduleFlush() {
+  if (flushRaf) return;
+  flushRaf = requestAnimationFrame(() => {
+    flushRaf = 0;
+    if (pendingRows.size) {
+      for (const d of pendingRows) updateRow(d);
+      pendingRows.clear();
+    }
+    refreshChrome();
+  });
+}
+
+/* ------------------------- 搜索 / 可见集合 ------------------------- */
+function folderNameOf(d) { return d.folder ? (folderNames.get(d.folder) || '') : ''; }
+
+function matches(d, kw) {
+  if (!kw) return true;
+  if (kw === '在线') return d.status === 'online';
+  if (kw === '离线') return d.status === 'offline';
+  if (kw === '报警' || kw === '超限' || kw === '告警') return d.isWarn;
+  if (kw === '异常' || kw === '失败') return d.status === 'error';
+  const a = (d.alias || '').toLowerCase();
+  const n = d.name.toLowerCase();
+  const f = folderNameOf(d).toLowerCase();
+  return a.includes(kw) || n.includes(kw) || f.includes(kw);
+}
+
+function devicesIn(fid) { return DEVICES.filter(d => d.folder === fid); }
+function scopeDevices() { return currentFolder ? devicesIn(currentFolder) : DEVICES.filter(d => !d.folder); }
+
+function computeVisible() {
+  const kw = searchKW;
+  const scope = scopeDevices();
+  viewIntervalMs = Math.max(CFG.minViewInterval, Math.ceil(scope.length / CFG.throughput * 1000));
+  baseIntervalMs = Math.max(CFG.minBaseInterval, Math.ceil(DEVICES.length / CFG.throughput * 1000));
+
+  let list;
+  if (kw) list = currentFolder ? scope.filter(d => matches(d, kw)) : DEVICES.filter(d => matches(d, kw));
+  else list = scope;
+
+  visibleList = list;
+  visibleNames = new Set(list.map(d => d.name));
+  return { scope, list };
+}
+
+/* ------------------------- 渲染：列表行 ------------------------- */
+function pill(cls, txt) { return `<span class="pill ${cls}"><i></i>${txt}</span>`; }
+
+function rowHtml(d) {
+  const chip = (!currentFolder && d.folder && folderNames.get(d.folder))
+    ? `<span class="fchip">${ICO.folder(11)}${esc(folderNames.get(d.folder))}</span>` : '';
+  return `<div class="dev-row" data-name="${d.name}">
+    <div class="c"><input type="checkbox" class="row-chk"></div>
+    <div class="c">
+      <div class="nm-wrap">
+        <input class="alias-input" type="text" maxlength="24" placeholder="填写别名" value="">
+        <div class="name-sub"><span>${d.name}</span>${chip}</div>
+      </div>
+    </div>
+    <div class="c num" data-v="0">—</div>
+    <div class="c num" data-v="1">—</div>
+    <div class="c num" data-v="2">—</div>
+    <div class="c num" data-v="3">—</div>
+    <div class="c num" data-v="4">—</div>
+    <div class="c st" data-s="o"></div>
+    <div class="c st" data-s="w"></div>
+    <div class="c st"><button class="iconbtn" data-act="row-move" title="移动到文件夹">${ICO.folder(15)}</button></div>
+  </div>`;
+}
+
+function mountRows(list) {
+  if (!list.length) {
+    listBody.innerHTML = `<div class="empty">${emptyHint()}</div>`;
+    rowRefs.clear();
+    syncChkAll();
+    return;
+  }
+  listBody.innerHTML = list.map(rowHtml).join('');
+  rowRefs.clear();
+  const rows = listBody.querySelectorAll('.dev-row');
+  for (let i = 0; i < rows.length; i++) {
+    const el = rows[i];
+    const d = devMap.get(el.dataset.name);
+    const input = el.querySelector('.alias-input');
+    input.value = d.alias || '';
+    if (selected.has(d.name)) el.querySelector('.row-chk').checked = true;
+    rowRefs.set(d.name, {
+      el, input,
+      cells: el.querySelectorAll('[data-v]'),
+      stO: el.querySelector('[data-s="o"]'), stW: el.querySelector('[data-s="w"]'),
+      _o: '', _w: ''
+    });
+    updateRow(d);
+  }
+  syncChkAll();
+}
+
+function emptyHint() {
+  if (searchKW) return `<b>没有匹配「${esc(searchKW)}」的设备</b>试试别名、设备名、文件夹名，或 在线 / 离线 / 报警 / 异常`;
+  if (currentFolder) return `<b>这个文件夹还是空的</b>回到主界面勾选设备后点「移到文件夹」，或直接在设备行右侧点文件夹按钮`;
+  return `<b>未分组设备为空</b>所有设备都已归入文件夹，点击上方文件夹进入查看`;
+}
+
+function updateRow(d) {
+  const r = rowRefs.get(d.name);
+  if (!r) return;
+
+  for (let i = 0; i < 5; i++) {
+    const t = fmt(d.v[i]);
+    const cell = r.cells[i];
+    if (cell.textContent !== t) cell.textContent = t;
+    const hot = d.isWarn && (i === 0 || i === 1);
+    if (cell.classList.contains('hot') !== hot) cell.classList.toggle('hot', hot);
+  }
+
+  // 在线状态
+  let ok, ow, ot;
+  if (d.status === 'online') { ok = 'on'; ow = '在线'; }
+  else if (d.status === 'offline') { ok = 'off'; ow = '离线'; }
+  else if (d.status === 'error') { ok = 'err'; ow = '失败'; }
+  else { ok = 'na'; ow = '待检测'; }
+  if (r._o !== ok) { r.stO.innerHTML = pill(ok, ow); r._o = ok; }
+  if (d.status === 'error') r.stO.title = `请求失败：${d.err}`;
+  else if (d.status === 'offline') r.stO.title = `平台状态：${statusText(d.raw)}` + (d.lastUpdate ? `｜最后成功取数 ${timeStr(d.lastUpdate)}` : '');
+  else if (d.status === 'online') r.stO.title = d.lastUpdate ? `最后成功更新 ${timeStr(d.lastUpdate)}` : '';
+  else r.stO.title = '尚未取到数据';
+
+  // 报警状态
+  let wk, ww;
+  if (d.isWarn) { wk = 'warnp'; ww = '超限'; }
+  else if (d.status === 'online') { wk = 'ok'; ww = '正常'; }
+  else { wk = 'na'; ww = '—'; }
+  if (r._w !== wk) { r.stW.innerHTML = pill(wk, ww); r._w = wk; }
+
+  const warnCls = r.el.classList.contains('warn');
+  if (warnCls !== d.isWarn) r.el.classList.toggle('warn', d.isWarn);
+}
+
+/* ------------------------- 渲染：文件夹区 ------------------------- */
+function fstatHtml(o) {
+  if (!o) return '0 台';
+  let s = `${o.t} 台 · 在线 ${o.on}`;
+  if (o.w) s += ` · <em>${o.w} 报警</em>`;
+  return s;
+}
+
+function renderRootFolders(kw) {
+  let fs = folders;
+  if (kw) fs = folders.filter(f => f.name.toLowerCase().includes(kw) || devicesIn(f.id).some(d => matches(d, kw)));
+
+  let h = `<div class="fsec">文件夹<span class="fsec-n">${fs.length} 个${kw ? '（已筛选）' : ''}</span></div><div class="folders">`;
+  for (const f of fs) {
+    h += `<div class="fcard" data-act="open-folder" data-fid="${esc(f.id)}">
+      <div class="ico">${ICO.folder(22, '#2563eb')}</div>
+      <div class="fmain">
+        <div class="nm">${esc(f.name)}</div>
+        <div class="mt" data-fmeta="${esc(f.id)}">—</div>
+      </div>
+      <div class="acts">
+        <button class="iconbtn" data-act="rename-folder" data-fid="${esc(f.id)}" title="重命名">${ICO.pencil(14)}</button>
+        <button class="iconbtn" data-act="delete-folder" data-fid="${esc(f.id)}" title="删除">${ICO.trash(14)}</button>
+      </div>
+    </div>`;
+  }
+  if (!kw) h += `<button class="fcard add" data-act="new-folder">${ICO.plus(15)}新建文件夹</button>`;
+  h += '</div>';
+  if (!folders.length && !kw) {
+    h += `<div class="fempty">还没有分组。新建文件夹后，把设备勾选并「移到文件夹」，主界面就不再重复显示这些设备。</div>`;
+  }
+  foldersCard.innerHTML = h;
+  foldersCard.hidden = false;
+  viewHead.hidden = true;
+
+  folderMetaEls.clear();
+  foldersCard.querySelectorAll('[data-fmeta]').forEach(el => folderMetaEls.set(el.dataset.fmeta, el));
+}
+
+function renderViewHead(fid) {
+  const f = folders.find(x => x.id === fid);
+  if (!f) return;
+  viewHead.innerHTML = `<div class="vhead">
+      <button class="btn sm" data-act="back">← 返回全部</button>
+      <div class="vico">${ICO.folder(20, '#2563eb')}</div>
+      <div class="vname">${esc(f.name)}</div>
+      <div class="vmeta" id="vhMeta"></div>
+      <div class="spacer"></div>
+      <button class="btn sm" data-act="rename-folder" data-fid="${esc(fid)}">${ICO.pencil(14)}重命名</button>
+      <button class="btn sm danger" data-act="delete-folder" data-fid="${esc(fid)}">${ICO.trash(14)}删除文件夹</button>
+    </div>`;
+  viewHead.hidden = false;
+  foldersCard.hidden = true;
+}
+
+/* ------------------------- 渲染：总入口 ------------------------- */
+function render() {
+  if (currentFolder && !folderNames.has(currentFolder)) currentFolder = null;
+  const kw = searchKW;
+  const { scope, list } = computeVisible();
+
+  if (currentFolder) renderViewHead(currentFolder);
+  else renderRootFolders(kw);
+
+  // 列表标题
+  if (currentFolder) {
+    const nm = folderNames.get(currentFolder);
+    $('listTitle').textContent = kw ? `文件夹：${nm} · 搜索「${kw}」` : `文件夹：${nm}`;
+  } else {
+    $('listTitle').textContent = kw ? `搜索「${kw}」` : '未分组设备';
+  }
+  $('listSub').textContent = `${list.length} 台${kw && !currentFolder ? '（含文件夹内匹配项）' : ''}`;
+
+  // 提示扫描周期
+  const cyc = Math.round(Math.max(baseIntervalMs, viewIntervalMs) / 1000);
+  $('listTip').textContent = list.length
+    ? `本视图约 ${(viewIntervalMs / 1000).toFixed(1)}s 一轮 · 其它设备错峰轮转`
+    : '';
+  $('scanCycle').textContent = `全量周期≈${cyc}s`;
+
+  mountRows(list);
+  refreshChrome();
+}
+
+/* ------------------------- 刷新统计 / 提示 / 进度 ------------------------- */
+let noticeSig = '';
+
+function setText(el, v) { if (el && el.textContent !== v) el.textContent = v; }
+
+function refreshChrome() {
+  const s = { total: 0, online: 0, offline: 0, error: 0, unknown: 0, warn: 0, checked: 0 };
+  const fs = new Map();
+  let errSample = '';
+  for (const d of DEVICES) {
+    s.total++;
+    if (d.status === 'online') s.online++;
+    else if (d.status === 'offline') s.offline++;
+    else if (d.status === 'error') { s.error++; if (!errSample) errSample = `${d.name}: ${d.err}`; }
+    else s.unknown++;
+    if (d.isWarn) s.warn++;
+    if (d.checkedAt) s.checked++;
+    if (d.folder) {
+      let o = fs.get(d.folder);
+      if (!o) { o = { t: 0, on: 0, w: 0 }; fs.set(d.folder, o); }
+      o.t++; if (d.status === 'online') o.on++; if (d.isWarn) o.w++;
+    }
+  }
+  stats = s;
+
+  setText($('sTotal'), String(s.total));
+  setText($('sOnline'), String(s.online));
+  setText($('sOffline'), String(s.offline));
+  setText($('sWarn'), String(s.warn));
+  setText($('sError'), String(s.error));
+  setText($('brandCount'), String(s.total));
+
+  // 进度
+  setText($('scanText'), `已扫描 ${s.checked}/${s.total}`);
+  const pct = s.total ? Math.round(s.checked / s.total * 100) : 0;
+  $('scanBar').style.width = pct + '%';
+
+  // 文件夹卡片上的计数
+  folderMetaEls.forEach((el, fid) => { el.innerHTML = fstatHtml(fs.get(fid)); });
+
+  // 文件夹视图头计数
+  if (currentFolder) {
+    const o = fs.get(currentFolder) || { t: 0, on: 0, w: 0 };
+    setText($('vhMeta'), `共 ${o.t} 台 · 在线 ${o.on}${o.w ? ` · ${o.w} 报警` : ''}`);
+  }
+
+  // 统计卡高亮
+  document.querySelectorAll('.stat').forEach(el => {
+    const q = el.dataset.q.toLowerCase();
+    el.classList.toggle('on', !!searchKW && (q ? searchKW === q : !searchKW));
+  });
+
+  // 提示条
+  const sig = `${s.warn}|${s.error}|${errSample}|${currentFolder || ''}`;
+  if (sig !== noticeSig) {
+    noticeSig = sig;
+    let h = '';
+    if (s.warn > 0) {
+      h += `<div class="notice warn"><span>${ICO.alert(16, '#b91c1c')}</span><b>${s.warn} 台设备参数超出全局阈值</b>
+        <button class="btn sm" data-act="filter" data-kw="报警">只看报警</button></div>`;
+    }
+    if (s.error > 0) {
+      const all = s.error === s.total;
+      h += `<div class="notice err"><span>${ICO.alert(16, '#b45309')}</span><b>${s.error} 台设备请求失败${all ? '（全部失败，接口/Token/网络可能不可用）' : ''}</b>
+        <span class="msg" title="${esc(errSample)}">最近错误：${esc(errSample)}</span>
+        <button class="btn sm" data-act="filter" data-kw="异常">只看异常</button></div>`;
+    }
+    noticeBox.innerHTML = h;
+  }
+}
+
+/* ------------------------- 选择 / 批量 ------------------------- */
+function syncChkAll() {
+  const total = visibleList.length;
+  const sel = visibleList.reduce((n, d) => n + (selected.has(d.name) ? 1 : 0), 0);
+  chkAll.checked = total > 0 && sel === total;
+  chkAll.indeterminate = sel > 0 && sel < total;
+  chkAll.disabled = total === 0;
+}
+
+function updateBulkBar() {
+  const n = selected.size;
+  bulkBar.classList.toggle('show', n > 0);
+  bulkCount.textContent = `已选 ${n} 台`;
+  let anyInFolder = false;
+  selected.forEach(nm => { const d = devMap.get(nm); if (d && d.folder) anyInFolder = true; });
+  bulkRemove.hidden = !anyInFolder;
+}
+
+/* ------------------------- 弹窗 ------------------------- */
+function promptModal({ title, value = '', okText = '确定', placeholder = '', validate }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div'); ov.className = 'overlay';
+    const m = document.createElement('div'); m.className = 'modal';
+    const h = document.createElement('h3'); h.textContent = title;
+    const inp = document.createElement('input'); inp.value = value; inp.maxLength = 18; inp.placeholder = placeholder;
+    const err = document.createElement('div'); err.className = 'merr';
+    const btns = document.createElement('div'); btns.className = 'mbtns';
+    const cancel = document.createElement('button'); cancel.className = 'btn'; cancel.textContent = '取消';
+    const ok = document.createElement('button'); ok.className = 'btn primary'; ok.textContent = okText;
+    btns.append(cancel, ok); m.append(h, inp, err, btns); ov.appendChild(m);
+    document.body.appendChild(ov);
+
+    const done = v => { document.removeEventListener('keydown', onKey); ov.remove(); resolve(v); };
+    const submit = () => {
+      const v = inp.value.trim();
+      const msg = validate ? validate(v) : (v ? '' : '名称不能为空');
+      if (msg) { err.textContent = msg; inp.focus(); return; }
+      done(v);
+    };
+    const onKey = e => { if (e.key === 'Escape') done(null); else if (e.key === 'Enter') submit(); };
+    cancel.onclick = () => done(null);
+    ok.onclick = submit;
+    ov.onmousedown = e => { if (e.target === ov) done(null); };
+    document.addEventListener('keydown', onKey);
+    inp.focus(); inp.select();
+  });
+}
+
+function confirmModal({ title, msg, okText = '确定', danger = false }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div'); ov.className = 'overlay';
+    const m = document.createElement('div'); m.className = 'modal';
+    const h = document.createElement('h3'); h.textContent = title;
+    const p = document.createElement('p'); p.textContent = msg;
+    const btns = document.createElement('div'); btns.className = 'mbtns';
+    const cancel = document.createElement('button'); cancel.className = 'btn'; cancel.textContent = '取消';
+    const ok = document.createElement('button'); ok.className = 'btn ' + (danger ? 'danger' : 'primary'); ok.textContent = okText;
+    btns.append(cancel, ok); m.append(h, p, btns); ov.appendChild(m);
+    document.body.appendChild(ov);
+    const done = v => { document.removeEventListener('keydown', onKey); ov.remove(); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter') done(true); };
+    cancel.onclick = () => done(false);
+    ok.onclick = () => done(true);
+    ov.onmousedown = e => { if (e.target === ov) done(false); };
+    document.addEventListener('keydown', onKey);
+    ok.focus();
+  });
+}
+
+/* ------------------------- 文件夹操作 ------------------------- */
+function validateFolderName(selfId) {
+  return v => {
+    if (!v) return '文件夹名称不能为空';
+    if (v.length > 18) return '名称最多 18 个字符';
+    if (folderNames.size && [...folderNames.entries()].some(([id, nm]) => id !== selfId && nm === v)) return '已有同名文件夹';
+    return '';
+  };
+}
+
+async function createFolder(names = []) {
+  const name = await promptModal({
+    title: names.length ? `新建文件夹并移入 ${names.length} 台设备` : '新建文件夹',
+    placeholder: '例如：SH 线 / 一号机',
+    okText: '创建',
+    validate: validateFolderName(null)
+  });
+  if (name === null) return;
+  const f = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name };
+  folders.push(f); folderNames.set(f.id, name);
+  if (names.length) names.forEach(nm => { const d = devMap.get(nm); if (d) d.folder = f.id; });
+  saveFolders();
+  selected.clear(); updateBulkBar();
+  if (names.length) DEVICES.forEach(d => { if (d.folder === f.id) d.nextDue = 0; });
+  render(); pump();
+  toast(names.length ? `已创建「${name}」并移入 ${names.length} 台` : `已创建「${name}」`);
+}
+
+async function renameFolder(fid) {
+  const f = folders.find(x => x.id === fid); if (!f) return;
+  const name = await promptModal({
+    title: '重命名文件夹', value: f.name, okText: '保存', validate: validateFolderName(fid)
+  });
+  if (name === null || name === f.name) return;
+  f.name = name; folderNames.set(fid, name);
+  saveFolders(); render(); toast('已重命名');
+}
+
+async function deleteFolder(fid) {
+  const f = folders.find(x => x.id === fid); if (!f) return;
+  const n = devicesIn(fid).length;
+  const ok = await confirmModal({
+    title: '删除文件夹',
+    msg: n ? `「${f.name}」中有 ${n} 台设备，删除文件夹后它们会回到「未分组」，设备本身不会丢失。`
+           : `确定删除空文件夹「${f.name}」吗？`,
+    okText: '删除', danger: true
+  });
+  if (!ok) return;
+  folders = folders.filter(x => x.id !== fid);
+  folderNames.delete(fid);
+  DEVICES.forEach(d => { if (d.folder === fid) d.folder = null; });
+  if (currentFolder === fid) currentFolder = null;
+  saveFolders(); selected.clear(); updateBulkBar();
+  render(); toast('已删除文件夹');
+}
+
+function moveDevices(names, fid) {
+  if (!names.length) return;
+  names.forEach(nm => { const d = devMap.get(nm); if (d) { d.folder = fid; d.nextDue = 0; } });
+  saveFolders();
+  selected.clear(); updateBulkBar();
+  render(); pump();
+  if (fid) toast(`已移动 ${names.length} 台到「${folderNames.get(fid)}」`);
+  else toast(`已将 ${names.length} 台移出分组`);
+}
+
+function openFolder(fid) {
+  if (!folderNames.has(fid)) return;
+  currentFolder = fid;
+  selected.clear(); searchKW = ''; searchInput.value = ''; searchClear.style.display = 'none';
+  updateBulkBar();
+  // 关键：该文件夹设备立刻插队刷新
+  DEVICES.forEach(d => { if (d.folder === fid) d.nextDue = 0; });
+  render();
+  pump();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToRoot() {
+  currentFolder = null;
+  selected.clear(); searchKW = ''; searchInput.value = ''; searchClear.style.display = 'none';
+  updateBulkBar();
+  DEVICES.forEach(d => { if (!d.folder) d.nextDue = 0; });
+  render(); pump();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ------------------------- 移动菜单 ------------------------- */
+let activeMenu = null;
+
+function closeMenu() {
+  if (activeMenu) { activeMenu.remove(); activeMenu = null; }
+}
+
+function openMoveMenu(anchor, names) {
+  closeMenu();
+  if (!names.length) return;
+
+  const el = document.createElement('div'); el.className = 'menu';
+  const t = document.createElement('div'); t.className = 'menu-title';
+  t.textContent = `移动 ${names.length} 台设备到…`;
+  el.appendChild(t);
+
+  const mkItem = (icon, label, count, cls) => {
+    const b = document.createElement('button');
+    b.className = 'menu-item' + (cls ? ' ' + cls : '');
+    const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = icon;
+    const tx = document.createElement('span'); tx.textContent = label;
+    b.append(ic, tx);
+    if (count !== undefined && count !== null) {
+      const c = document.createElement('span'); c.className = 'cnt'; c.textContent = String(count);
+      b.appendChild(c);
+    }
+    return b;
+  };
+
+  for (const f of folders) {
+    const b = mkItem(ICO.folder(15), f.name, devicesIn(f.id).length);
+    b.onclick = () => { closeMenu(); moveDevices(names, f.id); };
+    el.appendChild(b);
+  }
+  if (folders.length) { const sep = document.createElement('div'); sep.className = 'menu-sep'; el.appendChild(sep); }
+
+  const nb = mkItem(ICO.plus(15), '新建文件夹…');
+  nb.onclick = () => { closeMenu(); createFolder(names); };
+  el.appendChild(nb);
+
+  if (names.some(nm => devMap.get(nm) && devMap.get(nm).folder)) {
+    const rb = mkItem(ICO.undo(15), '移出到未分组');
+    rb.onclick = () => { closeMenu(); moveDevices(names, null); };
+    el.appendChild(rb);
+  }
+
+  document.body.appendChild(el);
+
+  const r = anchor.getBoundingClientRect();
+  const mw = 242, mh = Math.min(el.offsetHeight || 200, 360);
+  let left = Math.max(12, Math.min(r.left, window.innerWidth - mw - 12));
+  let top = r.bottom + 6;
+  if (top + mh > window.innerHeight - 12) top = Math.max(12, r.top - mh - 6);
+  el.style.left = left + 'px';
+  el.style.top = top + 'px';
+  activeMenu = el;
+}
+
+/* ------------------------- 事件绑定 ------------------------- */
+function applySearch(kw, rebuild = true) {
+  searchKW = kw.trim().toLowerCase();
+  searchClear.style.display = searchInput.value ? 'block' : 'none';
+  selected.clear(); updateBulkBar();
+  if (rebuild) render();
+}
+
+let searchTimer = 0;
+searchInput.addEventListener('input', () => {
+  searchClear.style.display = searchInput.value ? 'block' : 'none';
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => applySearch(searchInput.value), 160);
+});
+
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  searchClear.style.display = 'none';
+  applySearch('');
+  searchInput.focus();
+});
+
+chkAll.addEventListener('change', () => {
+  visibleList.forEach(d => { if (chkAll.checked) selected.add(d.name); else selected.delete(d.name); });
+  rowRefs.forEach((r, nm) => { r.el.querySelector('.row-chk').checked = selected.has(nm); });
+  updateBulkBar(); syncChkAll();
+});
+
+// 别名输入（事件委托，节点不重建 → 不丢焦点）
+listBody.addEventListener('input', e => {
+  if (!e.target.classList.contains('alias-input')) return;
+  const row = e.target.closest('.dev-row');
+  if (!row) return;
+  const d = devMap.get(row.dataset.name);
+  if (!d) return;
+  d.alias = e.target.value;
+  saveAliasSoon();
+});
+
+// 行勾选
+listBody.addEventListener('change', e => {
+  if (!e.target.classList.contains('row-chk')) return;
+  const row = e.target.closest('.dev-row');
+  if (!row) return;
+  if (e.target.checked) selected.add(row.dataset.name); else selected.delete(row.dataset.name);
+  updateBulkBar(); syncChkAll();
+});
+
+// 全局点击
+document.addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  const a = act.dataset.act;
+
+  if (a === 'open-folder') { openFolder(act.dataset.fid); return; }
+  if (a === 'new-folder') { createFolder([]); return; }
+  if (a === 'rename-folder') { e.stopPropagation(); renameFolder(act.dataset.fid); return; }
+  if (a === 'delete-folder') { e.stopPropagation(); deleteFolder(act.dataset.fid); return; }
+  if (a === 'back') { backToRoot(); return; }
+  if (a === 'refresh-view') { refreshView(); return; }
+  if (a === 'row-move') { openMoveMenu(act, [act.closest('.dev-row').dataset.name]); return; }
+  if (a === 'bulk-move') { openMoveMenu(act, [...selected]); return; }
+  if (a === 'bulk-remove') { moveDevices([...selected], null); return; }
+  if (a === 'bulk-clear') { selected.clear(); rowRefs.forEach(r => { r.el.querySelector('.row-chk').checked = false; }); updateBulkBar(); syncChkAll(); return; }
+  if (a === 'quick') {
+    const q = act.dataset.q;
+    const target = q ? (q === '报警' ? '报警' : q) : '';
+    if (searchKW === target) { searchInput.value = ''; applySearch(''); }
+    else { searchInput.value = target; applySearch(target); }
+    return;
+  }
+  if (a === 'filter') {
+    searchInput.value = act.dataset.kw;
+    applySearch(act.dataset.kw);
+    return;
+  }
+  if (a === 'th-toggle') { toggleThForm(); return; }
+  if (a === 'th-save') { saveThForm(); return; }
+  if (a === 'th-cancel') { toggleThForm(false); return; }
+});
+
+// 点击空白处关闭菜单
+document.addEventListener('mousedown', e => {
+  if (!activeMenu) return;
+  if (activeMenu.contains(e.target)) return;
+  if (e.target.closest('[data-act="row-move"],[data-act="bulk-move"]')) return;
+  closeMenu();
+});
+window.addEventListener('resize', closeMenu);
+window.addEventListener('scroll', closeMenu, true);
+
+/* ------------------------- 阈值表单 ------------------------- */
+function toggleThForm(force) {
+  const form = $('thForm');
+  const show = force === undefined ? form.hidden : force;
+  if (show) {
+    $('u1').value = thresholds.globalUpper1;
+    $('l1').value = thresholds.globalLower1;
+    $('u2').value = thresholds.globalUpper2;
+    $('l2').value = thresholds.globalLower2;
+    $('thErr').textContent = '';
+  }
+  form.hidden = !show;
+  const btn = document.querySelector('[data-act="th-toggle"]');
+  if (btn) btn.textContent = show ? '收起' : '修改';
+}
+
+function saveThForm() {
+  const errEl = $('thErr');
+  const u1 = Number($('u1').value), l1 = Number($('l1').value);
+  const u2 = Number($('u2').value), l2 = Number($('l2').value);
+  const nums = [u1, l1, u2, l2];
+  if (nums.some(n => !Number.isFinite(n))) { errEl.textContent = '四个值都必须是数字'; return; }
+  if (l1 > u1) { errEl.textContent = '温度下限不能大于上限'; return; }
+  if (l2 > u2) { errEl.textContent = '转速下限不能大于上限'; return; }
+
+  thresholds = { globalUpper1: u1, globalLower1: l1, globalUpper2: u2, globalLower2: l2 };
+  saveThreshold();
+  refreshThresholdUI();
+
+  let changed = 0;
+  for (const d of DEVICES) { const w = checkWarn(d); if (w !== d.isWarn) changed++; d.isWarn = w; }
+  for (const d of visibleList) updateRow(d);
+  toggleThForm(false);
+  refreshChrome();
+  toast(`阈值已保存${changed ? `，${changed} 台报警状态变化` : ''}`);
+}
+
+function refreshThresholdUI() {
+  $('vT').textContent = `${thresholds.globalLower1} ~ ${thresholds.globalUpper1}`;
+  $('vS').textContent = `${thresholds.globalLower2} ~ ${thresholds.globalUpper2}`;
+}
+
+/* ------------------------- 立即刷新本视图 ------------------------- */
+function refreshView() {
+  const scope = scopeDevices();
+  scope.forEach(d => { if (!d.busy) d.nextDue = 0; });
+  pump();
+  toast(`已优先刷新当前 ${scope.length} 台`);
+}
+
+/* ------------------------- 启动 ------------------------- */
+function init() {
+  loadStorage();
+  DEVICES.sort((a, b) => nkey(a.name).localeCompare(nkey(b.name)));
+  baseIntervalMs = Math.max(CFG.minBaseInterval, Math.ceil(DEVICES.length / CFG.throughput * 1000));
+
+  refreshThresholdUI();
+  render();
+  updateBulkBar();
+  tick();
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pump(); });
+  // 兜底：每 2s 校正一次统计（避免极端情况下漏刷新）
+  setInterval(() => { if (!document.hidden) refreshChrome(); }, 2000);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
 </body>
 </html>
